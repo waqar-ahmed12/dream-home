@@ -778,4 +778,64 @@ const BUILD = {
     const tilt = Math.atan2(.25, D + .4); k.within({ y: H + .26, z: 0, rx: tilt }, () => { k.box('straw', W + .4, .16, D + .5, 0, 0, 0, { r: .06, wob: .03, wf: 3, len: .06 }); for (let x = -W / 2 - .15; x < W / 2 + .2; x += .045) for (const zz of [D / 2 + .22, -D / 2 - .22]) k.add('straw', straw(.30, .022), x, -.04, zz, { rx: zz > 0 ? 1.45 : -1.45, c: k.tint(.1, .04) }); });
     return { r: 1.35, y: 1.15, x: 0 };
   },
+
+  // A carved wooden window box (jharoka) standing out from a plastered wall on brackets, with lattice panels and a small curved roof
+  jharoka(k, L, mode) {
+    const tint = (v = .06) => k.tint(v, .03), bracket = (h, d) => { const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(0, h); s.lineTo(d, h); s.bezierCurveTo(d, h * .55, d * .45, h * .55, d * .3, h * .3); s.bezierCurveTo(d * .2, h * .12, d * .12, 0, 0, 0); return cutout(s, .09, .004, 10); };
+    const lattice = (x0, y0, x1, y1, z, rot = 0) => { const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, sp = .045, R = Math.hypot(x1 - x0, y1 - y0) / 2 + sp; for (const ang of [Math.PI / 4, -Math.PI / 4]) for (let o = -R; o <= R; o += sp) { const nx = -Math.sin(ang), ny = Math.cos(ang), px = cx + nx * o, py = cy + ny * o, dx = Math.cos(ang), dy = Math.sin(ang); let t0 = -9, t1 = 9; for (const [p, d, lo, hi] of [[px, dx, x0, x1], [py, dy, y0, y1]]) { const a = (lo - p) / d, b = (hi - p) / d; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); } if (t1 - t0 < .02) continue; k.add('lattice', rbox(t1 - t0, .010, .016, { r: .001, grain: 'x' }), px + dx * (t0 + t1) / 2, py + dy * (t0 + t1) / 2, z + (ang > 0 ? .004 : -.004), { rz: ang, c: tint() }); } };
+    if (mode === 'sample') { k.add('timber', bracket(.3, .22), -.18, 0, -.05, { ry: Math.PI / 2 * 0, c: tint() }); k.within({ x: .1, y: 0, z: 0 }, () => { k.beam('timber', .3, .03, .04, .0, .015, 0, { grain: 'x' }); k.beam('timber', .3, .03, .04, 0, .30, 0, { grain: 'x' }); for (const x of [-.135, .135]) k.beam('timber', .03, .27, .04, x, .155, 0, { grain: 'y' }); lattice(-.12, .03, .12, .285, 0); }); return { r: .3, y: .16, el: 14 }; }
+    const W = 1.9, H = 2.6, T = .3, jw = 1.1, jd = .5, jy = .95, jh = 1.1, zf = jd;
+    k.box('white', W, H, T, 0, H / 2, -T / 2, { r: .004, wob: .0015, wf: 3 });
+    for (const x of [-jw / 2 + .06, 0, jw / 2 - .06]) k.add('timber', bracket(.42, jd - .02), x - .045, jy - .45, .0, { ry: -Math.PI / 2, c: tint() });
+    k.beam('timber', jw + .12, .08, jd + .06, 0, jy - .04, jd / 2, { grain: 'x' }); k.beam('timber', jw + .06, .05, .05, 0, jy - .095, jd + .03, { grain: 'x' });
+    const posts = [[-jw / 2, zf], [-jw / 6, zf], [jw / 6, zf], [jw / 2, zf], [-jw / 2, .06], [jw / 2, .06]]; for (const [x, z] of posts) { k.beam('timber', .06, jh, .06, x, jy + jh / 2, z, { grain: 'y' }); k.add('timber', tube([[0, 0, 0], [0, .06, 0]], .04, 10), x, jy + .02, z, {}); }
+    for (const y of [jy + .30, jy + jh - .08]) { k.beam('timber', jw, .04, .05, 0, y, zf, { grain: 'x' }); for (const s of [-1, 1]) k.beam('timber', .05, .04, jd - .06, s * jw / 2, y, zf / 2 + .03, { grain: 'z' }); }
+    for (let i = 0; i < 3; i++) { const x0 = -jw / 2 + .03 + i * jw / 3, x1 = x0 + jw / 3 - .06; lattice(x0, jy + .03, x1, jy + .28, zf); lattice(x0, jy + .33, x1, jy + jh - .10, zf); }
+    for (const s of [-1, 1]) k.within({ x: s * jw / 2, ry: s * Math.PI / 2 }, () => lattice(-zf + .09, jy + .03, -.06 + 0, jy + jh - .10, 0));
+    k.within({ y: jy + jh, z: 0 }, () => { const n = 14; for (let i = 0; i < n; i++) { const t = i / n, t1 = (i + 1) / n, f = u => [ (jd + .2) * u, .18 * Math.sin(Math.PI * (1 - u) * .5) ], [a, b] = [f(t), f(t1)]; k.beam('timber', jw + .3, .035, Math.hypot(b[0] - a[0], b[1] - a[1]) + .005, 0, (a[1] + b[1]) / 2 + .02, (a[0] + b[0]) / 2, { rx: Math.atan2(b[1] - a[1], b[0] - a[0]), grain: 'x' }); } });
+    return { r: 1.35, y: 1.4, x: 0 };
+  },
+
+  // A Catalan vault: thin tiles laid flat in two or three layers with fast-setting mortar between, springing from two walls
+  // and tied across with an iron rod. The layers are stepped back and the underside is partly plastered
+  vault(k, L, mode) {
+    const tl = .28, tw = .14, tt = .015, tint = () => k.tint(.1, .04);
+    if (mode === 'sample') { for (let i = 0; i < 3; i++) k.add('tile', rbox(tl, tt, tw, { r: .002, wob: .0008, wf: 13 }), -.02 + i * .01, tt / 2 + i * (tt + .006), .02 + i * .02, { ry: i % 2 ? .6 : -.1, c: tint() }); return { r: .3, y: .05 }; }
+    const span = 1.5, rise = .30, y0 = 1.55, D = 1.6, z0 = -D / 2, Wt = .25, R = (span * span / 4 + rise * rise) / (2 * rise), ang = Math.asin(span / 2 / R);
+    for (const s of [-1, 1]) k.box('white', Wt, y0, D, s * (span / 2 + Wt / 2), y0 / 2, 0, { r: .004, wob: .0015, wf: 3 });
+    const arcAt = (t, off) => { const a = mix(-ang, ang, t), r = R + off; return [Math.sin(a) * r, y0 - (R - rise) + Math.cos(a) * r - R + R, a]; };
+    for (let layer = 0; layer < 3; layer++) { const off = layer * (tt + .007), zEnd = D / 2 - layer * .35, along = layer % 2, n = Math.ceil(2 * ang * (R + off) / ((along ? tw : tl) + .006));
+      if (layer) { const s = sheet((u, v) => { const [x, y] = arcAt(u, off - .0035); return [x, y, mix(z0, zEnd, v)]; }, 30, 2, (u, v) => [u * 2, v * D]); k.add('joint', s, 0, 0, 0, {}); }
+      for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, [xa, ya] = arcAt(t0, off + tt / 2), [xb, yb] = arcAt(t1, off + tt / 2), a = Math.atan2(yb - ya, xb - xa), seg = Math.hypot(xb - xa, yb - ya) - .006, len = along ? tl : tw;
+        for (let z = z0 + (i % 2) * len / 2 - len / 2; z < zEnd - .02; z += len + .006) { const za = Math.max(z, z0), zb = Math.min(z + len, zEnd); if (zb - za < .03) continue; k.add('tile', rbox(seg, tt, zb - za, { r: .0015, wob: .0006, wf: 13, len: .05, seed: (i + layer) % 9 }), (xa + xb) / 2, (ya + yb) / 2, (za + zb) / 2, { rz: a, c: tint() }); } } }
+    k.add('white', sheet((u, v) => { const [x, y] = arcAt(u, -.012); return [x, y, mix(z0, z0 + .7, v)]; }, 30, 2, (u, v) => [u * 2, v * .7]), 0, 0, 0, {}); k.add('white', sheet((u, v) => { const [x, y] = arcAt(1 - u, -.0025); return [x, y, mix(z0, z0 + .7, v)]; }, 30, 2, (u, v) => [u * 2, v * .7]), 0, 0, 0, {});
+    for (const z of [z0 + .3, D / 2 - .3]) { k.add('iron', tube([[-span / 2 - Wt, y0 - .06, z], [span / 2 + Wt, y0 - .06, z]], .009, 8), 0, 0, 0, {}); for (const s of [-1, 1]) k.box('iron', .012, .14, .14, s * (span / 2 + Wt + .006), y0 - .06, z, { r: .002 }); }
+    return { r: 1.3, y: 1.35, x: 0, el: 4 };
+  },
+
+  // A wall of cross-laminated timber: boards glued in layers that cross, the cut edges showing end grain, then wood fibre insulation
+  // and an outer skin of weathered boards, fixed to a concrete base with steel angles
+  clt(k, L, mode) {
+    const lt = .02, nL = 5, bw = .14, tint = () => k.tint(.08, .03);
+    const panel = (W, H, z0) => { for (let i = 0; i < nL; i++) { const z = z0 - i * lt - lt / 2, vert = i % 2 === 0; if (vert) for (let x = 0; x < W - .001; x += bw) { const w = Math.min(bw, W - x) - .001; k.beam('unit', w, H, lt - .0005, -x - w / 2, H / 2, z, { grain: 'y', r: .0008, c: tint() }); } else for (let y = 0; y < H - .001; y += bw) { const h = Math.min(bw, H - y) - .001; k.beam('unit', W, h, lt - .0005, -W / 2, y + h / 2, z, { grain: 'x', r: .0008, c: tint() }); } } };
+    if (mode === 'sample') { k.within({ x: .16, y: 0, z: .06 }, () => panel(.32, .3, 0)); k.box('fibre', .2, .25, .06, .12, .125, -.18, { r: .002, ry: .3 }); return { r: .3, y: .15 }; }
+    const W = 1.9, H = 2.2, base = .2; k.box('concrete', W + .1, base, .45, -W / 2, base / 2, -.05, { r: .004, wob: .001, wf: 4 });
+    k.within({ y: base }, () => { panel(W, H - base, 0); const fz = .0;
+      k.box('fibre', W * .78, H - base - .05, .06, -W * .78 / 2 - W * .22, (H - base) / 2, fz + .03, { r: .002 }); for (let x = W * .22; x < W - .1; x += .6) k.box('fibre', .002, H - base - .05, .061, -x, (H - base) / 2, fz + .03, {});
+      for (let x = W * .45; x < W; x += .6) k.beam('skin', .045, H - base, .028, -x, (H - base) / 2, .074, { grain: 'y' }); for (let x = W * .45 + .02, i = 0; x < W - .05; x += .118, i++) k.beam('skin', .11, H - base - .02 - (i % 3) * .002, .019, -x - .055, (H - base) / 2, .0975, { grain: 'y', c: k.tint(.12, .04) });
+      for (let x = .25; x < W; x += .55) { k.box('steel', .1, .002, .09, -x, .001 + 0, -.05 - .045 + .05, {}); k.box('steel', .1, .09, .002, -x, .045, .001, {}); for (const dx of [-.03, .03]) k.add('steel', tube([[0, 0, 0], [0, 0, .006]], .005, 8), -x + dx, .05, .002, {}); } });
+    return { r: 1.3, y: 1.1, x: -.85 };
+  },
+
+  // Fixed concrete fins standing out from a plastered wall to shade its windows from the low sun, with a shelf fin over them
+  brise(k, L, mode) {
+    const tint = () => k.tint(.04, .02);
+    if (mode === 'sample') { k.box('unit', .08, .36, .26, -.12, .18, 0, { r: .004, wob: .001, wf: 9, ry: .3, c: tint() }); k.box('unit', .08, .36, .26, .08, .18, -.05, { r: .004, wob: .001, wf: 9, ry: .3, c: tint() }); return { r: .3, y: .17 }; }
+    const W = 1.9, H = 2.4, wy0 = .75, wy1 = 2.0, wx0 = -W / 2 + .2, wx1 = W / 2 - .2, T = .25;
+    k.box('wall', W, wy0, T, 0, wy0 / 2, -T / 2, { r: .004, wob: .0015, wf: 3 }); k.box('wall', W, H - wy1, T, 0, wy1 + (H - wy1) / 2, -T / 2, { r: .004, wob: .0015, wf: 3 }); for (const s of [-1, 1]) k.box('wall', .2, wy1 - wy0, T, s * (W / 2 - .1), (wy0 + wy1) / 2, -T / 2, { r: .004, wob: .0015, wf: 3 });
+    for (let x = wx0; x <= wx1 + .01; x += (wx1 - wx0) / 3) k.box('frame', .05, wy1 - wy0, .07, x, (wy0 + wy1) / 2, -.12, { r: .002 }); for (const y of [wy0, wy1]) k.box('frame', wx1 - wx0, .05, .07, 0, y, -.12, { r: .002 }); k.box('glass', wx1 - wx0, wy1 - wy0, .01, 0, (wy0 + wy1) / 2, -.12, { r: .001, flat: 1 });
+    const fd = .45, ft = .07; for (let x = -W / 2 + .1; x < W / 2; x += .3) k.box('unit', ft, H - .1, fd, x, (H - .1) / 2 + .05, fd / 2, { r: .004, wob: .001, wf: 9, ry: .35, c: tint() });
+    k.box('unit', W + .1, .09, fd + .15, 0, wy1 + .2, (fd + .15) / 2, { r: .004, wob: .001, wf: 9 });
+    return { r: 1.35, y: 1.25, x: 0 };
+  },
 };
