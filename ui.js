@@ -31,6 +31,7 @@ function draw(fresh) {                                            // put the rig
 if (room) {
   if (S.low) room.quality(true);
   room.onDraw = () => {                                            // a name on every picture
+    $('tools').children[1].textContent = (room.goal || room.view).el < 0 ? 'Look from above' : 'Look from below';
     const key = room.items.map(p => p.id).join() + room.boxes.join(); if (key === $('labels').dataset.key) return; $('labels').dataset.key = key;
     $('labels').innerHTML = room.items.map((p, i) => { const [x, y, w] = room.boxes[i], m = byId[p.id]; return `<div class="label" style="left:${x}px;top:${y}px;max-width:${room.items.length > 1 ? w - 20 + 'px' : ''}"><b>${esc(m.name)}</b><span>${esc(PLACES[m.place])}</span></div>`; }).join('');
   };
@@ -46,7 +47,7 @@ function factsOf(m) {
   const body = `<div class="page"><h2>${esc(m.name)}</h2>
     ${m.local.length ? `<div class="names">${m.local.map(([word, say, lang, src]) => `<span>${/[\u0600-\u06ff]/.test(word) ? `<span class="ur" lang="${lang === 'Punjabi' ? 'pnb' : 'ur'}" dir="rtl">${esc(word)}</span>` : esc(word)}${word && say ? ' ' : ''}${esc(say)} <small>(${esc(lang)})</small>${mark('m', src)}</span>`).join('')}</div>` : ''}
     <p class="tags">${esc(PLACES[m.place])}. ${AGES[m.age]}. ${m.parts.map(p => PARTS[p]).join(', ')}.</p>
-    <div class="do"><button type="button" class="btn" data-do="tray" aria-pressed="${inTray}">${inTray ? 'In my house' : 'Add to my house'}</button><button type="button" class="btn" data-do="cmp" aria-pressed="${inCmp}">${inCmp ? 'In compare' : 'Compare'}</button></div>
+    <div class="do"><button type="button" class="btn" data-do="tray" aria-pressed="${inTray}">${inTray ? 'In my house' : 'Add to my house'}</button><button type="button" class="btn" data-do="cmp" aria-pressed="${inCmp}"${!inCmp && S.compare.length > 3 ? ' disabled' : ''}>${inCmp ? 'In compare' : S.compare.length > 3 ? 'Compare is full (4)' : 'Compare'}</button></div>
     <p class="key"><span class="src m"><i></i>measured</span><span class="src e"><i></i>estimated</span><span class="src a"><i></i>assumed</span></p>
     <h3>Where it comes from</h3>${dl({ Where: m.where, When: m.when, Today: m.today })}
     <h3>To the eye and hand</h3>${dl({ Looks: m.looks, Feels: m.feel, Ages: m.ages })}
@@ -80,7 +81,7 @@ function housePage() {
 /* ---- library ---- */
 const pic = m => `<img src="thumbs/${m.id}.jpg" alt="" width="84" height="63" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`;
 const opt = (id, label, o) => `<select id="${id}" aria-label="${label}"><option value="">${label}</option>${Object.entries(o).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>`;
-$('filters').innerHTML = '<input id="q" type="search" placeholder="Search by name" aria-label="Search by name" autocomplete="off">' + opt('f-place', 'Any place', PLACES) + opt('f-part', 'Any part', PARTS) + opt('f-age', 'Any age', { old: 'Old', modern: 'Modern' }) + opt('f-suits', 'Any climate', CLIMATES) + opt('f-cost', 'Any cost', { low: 'Low cost', medium: 'Medium cost', high: 'High cost' }) + opt('f-get', 'Sold anywhere', { yes: 'Sold in Rawalpindi' });
+$('filters').innerHTML = '<input id="q" type="search" placeholder="Search by name" aria-label="Search by name" autocomplete="off">' + opt('f-place', 'Any place', PLACES) + opt('f-part', 'Any part', PARTS) + opt('f-age', 'Any age', { old: 'Old', modern: 'Modern' }) + opt('f-suits', 'Any climate', CLIMATES) + opt('f-cost', 'Any cost', { low: 'Low cost', medium: 'Medium cost', high: 'High cost' }) + opt('f-get', 'Any shop', { yes: 'Sold in Rawalpindi' });
 const val = k => $('f-' + k).value;
 function library() {
   const q = $('q').value.trim().toLowerCase(), L = MATERIALS.filter(m => (!val('place') || m.place === val('place')) && (!val('part') || m.parts.includes(val('part'))) && (!val('age') || m.age === 'both' || m.age === val('age')) && (!val('suits') || m.suits.includes(val('suits'))) && (!val('cost') || m.cost[0] === val('cost')) && (!val('get') || m.get[0] === 'yes') && (!q || (m.name + ' ' + m.local.map(l => l[0] + ' ' + l[1]).join(' ')).toLowerCase().includes(q)));
@@ -96,13 +97,13 @@ function panel() {
 }
 function open(id, stay) { if (!byId[id]) id = MATERIALS[0].id; const fresh = id !== S.id; S.id = id; if (!stay) S.tab = 'facts'; if (decodeURIComponent(location.hash.slice(1)) !== id) history.replaceState(null, '', '#' + id); library(); panel(); $('panel').scrollTop = 0; draw(fresh); }
 function tab(t) { const was = S.tab === 'compare'; S.tab = t; if (matchMedia('(min-width: 1000px)').matches && t === 'library') S.tab = 'facts'; panel(); if (was || t === 'compare') draw(true); }
-const flip = (list, id, max) => { const i = list.indexOf(id); if (i >= 0) list.splice(i, 1); else { if (max && list.length >= max) list.shift(); list.push(id); } };
+const flip = (list, id) => { const i = list.indexOf(id); i >= 0 ? list.splice(i, 1) : list.push(id); };
 
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.open) return open(d.open); if (d.tab) return tab(d.tab); if (d.light) { S.light = d.light; return draw(); }
   if (d.untray) { flip(S.house, d.untray); save(); return panel(); } if (d.uncompare) { flip(S.compare, d.uncompare); panel(); return draw(true); }
-  if (d.do === 'tray') { flip(S.house, S.id); save(); panel(); } if (d.do === 'cmp') { flip(S.compare, S.id, 4); panel(); }
+  if (d.do === 'tray') { flip(S.house, S.id); save(); panel(); } if (d.do === 'cmp') { flip(S.compare, S.id); panel(); }
   if (d.do === 'mode') { S.mode = S.mode === 'house' ? 'sample' : 'house'; draw(true); } if (d.do === 'under' && room) { room.goal = { ...room.view, el: room.view.el < 0 ? 12 : -26, py: 0 }; room.touch(); }
   if (d.do === 'low' && room) { S.low = !S.low; save(); $('busy').hidden = false; requestAnimationFrame(() => setTimeout(() => { room.quality(S.low); draw(); }, 30)); }
   if (d.do === 'copy') { const t = 'Materials I like for my house:\n' + S.house.map(i => `- ${byId[i].name} (${byId[i].parts.map(p => PARTS[p].toLowerCase()).join(', ')})`).join('\n'); try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch { b.textContent = 'Could not copy'; } }
