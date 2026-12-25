@@ -252,9 +252,10 @@ const BUILD = {
 
   // Glazed tiles set as a framed panel in a brick wall
   tilepanel(k, L, mode) {
-    const s = L.unit[0] / 1000, th = L.unit[2] / 1000, j = L.joint / 1000, one = (slot, x, y, z, w, h, o) => { const f = { r: .0016, wob: .0012, wf: 9, len: .05, seed: k.rand() * 9 | 0 }; k.add(slot, rbox(w, h, th, { ...f, faces: 'Z' }), x, y, z, { uv: [s / 2 - 5 * .173 % s, s / 2 - 5 * .091 % s], c: k.tint(.045, .02), ...o }); k.add('body', rbox(w, h, th, { ...f, faces: 'xXyYz' }), x, y, z, o); };
+    const U = L.unit || [L.tile, L.tile, 10], s = U[0] / 1000, th = U[2] / 1000, j = L.joint / 1000,   // a look with only tile (mm) is square; its 10 mm thickness is for the drawing only
+    one = (slot, x, y, z, w, h, o) => { const f = { r: .0016, wob: .0012, wf: 9, len: .05, seed: k.rand() * 9 | 0 }; k.add(slot, rbox(w, h, th, { ...f, faces: 'Z' }), x, y, z, { uv: [s / 2 - 5 * .173 % s, s / 2 - 5 * .091 % s], c: k.tint(.045, .02), ...o }); k.add('body', rbox(w, h, th, { ...f, faces: 'xXyYz' }), x, y, z, o); };
     if (mode === 'sample') { one('glaze', -.05, th / 2, .085, s, s, { rx: -Math.PI / 2, ry: .18 }); k.within({ x: .02, y: 0, z: -.12, rx: -.30, ry: -.10 }, () => { one('glaze', -.12, s / 2, .0, s, s, {}); one('glaze', .11, s / 2, 0, s, s, {}); }); k.box('timber', .34, .08, .04, .02, .04, -.198, { grain: 'x', ry: -.1 }); one('glaze', .25, th / 2, .10, s, s, { rx: Math.PI / 2, ry: 0, rz: .3 }); return { r: .32, y: .09 }; }
-    const nx = 4, ny = 6, p = s + j, w = nx * p, h = ny * p, cx = -.80, y0 = .52, B = .075, [bl, bw, bh] = [.226, .11, .07];
+    const nx = 4, ny = L.rows || 6, p = s + j, w = nx * p, h = ny * p, cx = -.80, y0 = .52, B = .075, [bl, bw, bh] = [.226, .11, .07];
     brickwork(k, { L: bl, W: bw, H: bh, j: .010, bond: 'english', len: 1.95, ret: .62, h: 2.06, unit: { r: .004, wob: .002, chip: .003, wf: 13, len: .10 }, end: .22, slot: 'brick', dirt: .3 });
     const z = .006; k.box('joint', w + 2 * B + .024, h + 2 * B + .024, .02, cx, y0 + h / 2, z - .008, { r: .002, wob: .001 });
     for (let i = 0; i < nx; i++) for (let q = 0; q < ny; q++) one('glaze', cx - w / 2 + (i + .5) * p, y0 + (q + .5) * p, z + th / 2 + .002 + k.between(0, .0014), s, s, { rx: k.between(-.006, .006), ry: k.between(-.006, .006), rz: k.between(-.004, .004) });
@@ -599,11 +600,13 @@ const BUILD = {
   // A wall's foot cut open: a trench of soil, lean concrete, a brick footing that steps out wider, a damp-proof course at plinth
   // level, then the wall with plaster. Salt variant: the bricks just above ground are eaten by salt and the plaster has fallen
   footing(k, L, mode) {
-    const bl = .225, bw = .1125, bh = .075, j = .01, tint = () => k.tint(.12, .05), brick = (slot, l, h, d, x, y, z, eaten) => k.add(slot, rbox(l, h, d, { r: .004, wob: eaten ? .004 : .0015, chip: eaten ? .012 : .0025, wf: 13, len: .035, seed: k.rand() * 9 | 0 }), x, y, z, { c: tint() });
+    const bl = .225, bw = .1125, bh = .075, j = .01, tint = () => k.tint(.12, .05), brick = (slot, l, h, d, x, y, z, eaten) => k.add(slot, rbox(l, h, d, { r: .004, wob: eaten ? .004 : .0015, chip: eaten ? .012 : .0025, wf: 13, len: .1, seed: k.rand() * 9 | 0 }), x, y, z, { c: tint() });
     if (mode === 'sample') { brick('unit', bl, bh, bw, -.08, bh / 2, .05, 0); brick(L.salt ? 'eaten' : 'unit', bl, bh, bw, .12, bh / 2, -.06, 1); k.box('dpc', .26, .04, .2, -.05, .02, -.13, { r: .003, ry: .3 }); k.box('bitumen', .26, .003, .2, -.05, .0415, -.13, { r: .001, ry: .3 }); return { r: .3, y: .05 }; }
     const len = 1.9, x0 = -len, deep = .9, gl = 0, T = .34, steps = [[.9, 2], [.79, 2], [.68, 2], [.56, 2], [.45, 2]], lean = .10;
     k.box('lean', 1.05, lean, len, x0 / 2 + 0, -deep + lean / 2, 0, { r: .006, wob: .004, wf: 6, len: .06, rx: 0, ry: Math.PI / 2 }); let y = -deep + lean;
-    const course = (wid, yy, slot = 'unit', eaten = false) => { for (let x = 0; x > x0 + .01; x -= bw + j) { const n = Math.max(1, Math.round(wid / (bl + j))); for (let i = 0; i < n; i++) { const zc = -wid / 2 + (i + .5) * wid / n; brick(slot, bw, bh, wid / n - j, x - bw / 2, yy + bh / 2, zc, eaten); } } k.box('joint', len - .01, j, wid - .01, x0 / 2, yy - j / 2, 0, { r: .001 }); };
+    const course = (wid, yy, slot = 'unit', eaten = false) => {                                       // bricks where they can be seen (both faces, the cut end); mortar fills the middle
+      const n = Math.max(2, Math.round(wid / (bw + j))), dz = wid / n; for (let i = 0; i < n; i++) { const zc = -wid / 2 + (i + .5) * dz, edge = (i === 0 && yy > -.02) || i === n - 1; for (let x = 0, c = 0; x > x0 + .01; c++) { const l = Math.min(c === 0 && (Math.round((yy + 2) / (bh + j)) + i) % 2 ? bl / 2 : bl, x - x0), end = x > -.3; if (edge || end) brick(slot, l, bh, dz - j, x - l / 2 - ((i + Math.round(yy / (bh + j))) % 2 && c === 0 ? 0 : 0), yy + bh / 2, zc, eaten); x -= l + j; } }
+      if (n > 2) k.box('joint', len - .3, bh, wid - 2 * dz + .002, x0 / 2 - .15, yy + bh / 2, 0, { r: .001 }); k.box('joint', len - .01, j, wid - .01, x0 / 2, yy - j / 2, 0, { r: .001 }); };
     for (const [wid, n] of steps) for (let c = 0; c < n; c++) { course(wid, y + j); y += bh + j; }
     while (y < gl + .12) { course(T, y + j); y += bh + j; }
     k.box('dpc', len, .04, T + .01, x0 / 2, y + .02 + j, 0, { r: .003 }); k.box('bitumen', len, .003, T + .02, x0 / 2, y + j + .0415, 0, { r: .001 }); y += .045 + j;
