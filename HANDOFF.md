@@ -33,34 +33,21 @@ A dream house designed in 3D, in two stages.
 | `textures.js` | Surface recipes (`SURF`), drawn patterns (`PATTERN`), baking, rain on surfaces |
 | `thumbs/` | Small card pictures, made with `dev/sheet.html` |
 | `research/` | Notes from the Punjab government price list (second half of 2026) |
-| `drafts/` | Facts written but not yet moved into `materials.js` (see below) |
+| `test.js` | Checks the data. Run it after every change |
 | `dev/` | Test tools only, not part of the page |
 
 ## Done
 
 - Page, room, lights, rain, filters, compare, tray, low-detail setting.
+- Research and facts for all 79 materials (21 Rawalpindi, 18 South Punjab, 19 USA, 21 Europe) in `materials.js`, checked by `test.js`. All 13 parts of a house are covered.
 - 6 materials complete with 3D and thumbnails: fired-brick, chips-terrazzo, mud-brick, multani-kashi, cedar-shingle, canal-tile.
-- Research for all 79 materials (21 Rawalpindi, 18 South Punjab, 19 USA, 21 Europe). All 13 parts of a house are covered.
-- Facts for the other 73 written in `drafts/*.txt`, with a `look` recipe that says how each should be built in 3D.
 
 ## Left
 
-1. **Merge the drafts.** Paste each `drafts/<region>.txt` under its region heading in `materials.js`, and `drafts/sources.txt` into `SOURCES`. Fix these while merging:
-   - naqqashi-ceiling: use sources `naqqash` and `naqqash2` only; drop "300 years" and "no people or animals".
-   - Shisham termite facts (laced-brick, shisham-door): the comparison with kikar and blue pine comes from `termites2`.
-   - louvre-shutter: local name is `contraventana` (Spanish, `cypeshutter`).
-   - brise-soleil: remove the key `suncalc`; that line is our own sun calculation, so `'e'` with no source.
-   - aac and falu-red: price and local supply were not found, so say that.
-   - slate: the heat value 1.72 W/mK is from `sp41`.
-   - clinker: water fact must match the page (denser, resists water and frost, lets more heat through than normal brick).
-   - Check every `px: 2`. It means "bake this surface at double size", so keep it only for the main surface.
-2. **Write the builders** named in each `look.build` that `shapes.js` does not have yet: rubble, rcslab, beamroof, topping, floor, jharoka, jaliwall, ceiling, pitched, timberframe, window, footing, laced, chhappar, blind, door, cutbrick, rammed, framewall, slabedge, steps, porch, fence, thatch, turf, vault, clt, brise. `brickwall` still needs hollow blocks, bars, a backing wall and vigas.
-3. **Add surfaces and patterns** in `textures.js`: glass, insect mesh, cork; patterns naqqashi, plainblue, azulejo, azulejoBorder, cementflower, cementborder.
-4. `ui.js`: show local names right to left only when they are in Arabic script, and handle an empty pronunciation.
-5. Look at every sample and house piece in every light. Fix what looks fake. Make the missing thumbnails.
-6. `test.js`: required fields, source keys, 60 to 80 entries, every part and place covered, every builder exists, sun position.
-7. Check source links, phone width, landscape phone, dark and light, compare, low detail, speed.
-8. Publish privately, then the Stage 1 summary, combinations and questions. Then stop.
+1. **Write the missing builders.** `node test.js` prints which builders, surfaces, patterns and thumbnails are still to make. Each entry's `look` in `materials.js` names its builder, options and surface slots. `brickwall` also still needs hollow blocks, steel bars, a backing wall and vigas (see `look` of concrete-block, reinforced-block, gutka-facing, cork, adobe).
+2. Look at every sample and house piece in every light. Fix what looks fake. Then make its thumbnail.
+3. Check source links (`node test.js links`), phone width, landscape phone, dark and light, compare, low detail, speed.
+4. Publish privately, then the Stage 1 summary, combinations and questions. Then stop.
 
 ## Run it
 
@@ -75,8 +62,10 @@ Then open http://localhost:8800
 ## Test it
 
 ```powershell
-node --check materials.js
+node test.js
 ```
+
+It checks the facts, sources and sun position, and lists what is still to make. `node test.js links` also opens every source link.
 
 ```powershell
 python dev/server.py
@@ -86,8 +75,7 @@ Then open http://127.0.0.1:8801/dev/sheet.html. In the browser console, `await c
 
 ## Known problems
 
-- The page shows only the 6 finished materials until the drafts are merged and the builders exist.
-- An entry whose builder is missing cannot be opened in the room.
+- Materials without a builder show their facts, but a message instead of the 3D picture.
 - Not tested yet: the real phone, the RTX 5050 (tests so far ran on the laptop's built-in graphics), landscape on a phone, "look from below", low detail by eye, all source links.
 - Some websites refuse automatic reading (403). Those pages were not used as sources, except one termite study, where only the abstract was read.
 

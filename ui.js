@@ -25,7 +25,7 @@ function draw(fresh) {                                            // put the rig
   if (!room) return;
   const list = ids.map(id => ({ id, mode: S.mode })), ready = list.every(i => room.pieces.has(i.id + '/' + i.mode)); $('busy').hidden = ready; $('busy').textContent = many ? 'Building the samples' : 'Building the sample';
   // two frames of patience, so that the word "Building" is on screen before the work starts
-  const go = () => { if (now !== turn) return; room.setLight(S.light); room.show(list); if (fresh) room.home(true); $('busy').hidden = true; };
+  const go = () => { if (now !== turn) return; room.setLight(S.light); try { room.show(list); } catch (e) { console.error(e); room.items = []; room.touch(); $('busy').textContent = 'The 3D picture of this one is not ready yet. The facts are.'; $('busy').hidden = false; return; } if (fresh) room.home(true); $('busy').hidden = true; };
   ready ? go() : requestAnimationFrame(() => setTimeout(go, 30));
 }
 if (room) {
@@ -44,7 +44,7 @@ function factsOf(m) {
   const mark = (b, src) => src ? [].concat(src).map(s => `<a class="src ${b}" href="${esc(url(s))}" target="_blank" rel="noopener" aria-label="${BASIS[b]}, source ${num(s)}: ${esc(title(s))}" title="${BASIS[b]}. ${esc(title(s))}"><i></i>${num(s)}</a>`).join('') : `<span class="src ${b}" title="${BASIS[b]}" aria-label="${BASIS[b]}"><i></i></span>`;
   const f = q => esc(q[0]) + mark(q[1], q[2]), dl = o => `<dl class="facts">${Object.entries(o).map(([k, q]) => `<dt>${k}</dt><dd>${f(q)}</dd>`).join('')}</dl>`, inTray = S.house.includes(m.id), inCmp = S.compare.includes(m.id);
   const body = `<div class="page"><h2>${esc(m.name)}</h2>
-    ${m.local.length ? `<div class="names">${m.local.map(([ur, say, lang, src]) => `<span>${ur ? `<span class="ur" lang="ur" dir="rtl">${esc(ur)}</span> ` : ''}${esc(say)} <small>(${esc(lang)})</small>${mark('m', src)}</span>`).join('')}</div>` : ''}
+    ${m.local.length ? `<div class="names">${m.local.map(([word, say, lang, src]) => `<span>${/[\u0600-\u06ff]/.test(word) ? `<span class="ur" lang="${lang === 'Punjabi' ? 'pnb' : 'ur'}" dir="rtl">${esc(word)}</span>` : esc(word)}${word && say ? ' ' : ''}${esc(say)} <small>(${esc(lang)})</small>${mark('m', src)}</span>`).join('')}</div>` : ''}
     <p class="tags">${esc(PLACES[m.place])}. ${AGES[m.age]}. ${m.parts.map(p => PARTS[p]).join(', ')}.</p>
     <div class="do"><button type="button" class="btn" data-do="tray" aria-pressed="${inTray}">${inTray ? 'In my house' : 'Add to my house'}</button><button type="button" class="btn" data-do="cmp" aria-pressed="${inCmp}">${inCmp ? 'In compare' : 'Compare'}</button></div>
     <p class="key"><span class="src m"><i></i>measured</span><span class="src e"><i></i>estimated</span><span class="src a"><i></i>assumed</span></p>
