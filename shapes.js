@@ -693,4 +693,89 @@ const BUILD = {
     for (let x = px0 + .06; x < px1 - .1; x += .155) for (let y = py0 + .06; y < py1 - .1; y += .155) k.add('tile', rbox(.15, .15, .012, { r: .0015, len: .05, faces: 'xXyYzZ' }), -x - .075, y + .075, .005, { uv: [.075 - 5 * .173 % .15, .075 - 5 * .091 % .15] });
     return { r: 1.32, y: 1.05, x: -.55 };
   },
+
+  // Front steps of brown sandstone up to a landing against a stone front, with an iron railing
+  steps(k, L, mode) {
+    const R = .18, Tr = .30, n = 5, w = 1.25, nose = .03, stone = (l, h, d, seed) => rbox(l, h, d, { r: .008, wob: .002, chip: .006, wf: 8, len: .04, seed });
+    if (mode === 'sample') { k.add('unit', stone(.36, R, Tr * .8, 1), -.05, R / 2, .04, { ry: .2, c: k.tint(.06, .02) }); k.add('rail', tube([[0, 0, 0], [0, .3, 0]], .008, 8), .2, 0, -.12, {}); k.add('rail', tube([[-.05, .3, 0], [.25, .3, 0]], .012, 8), .2, 0, -.12, {}); return { r: .3, y: .12 }; }
+    const zf = .9, x0 = .35;                                                                           // steps rise towards the north, the front wall is at z = zf - n * Tr - landing
+    for (let i = 0; i < n; i++) { const z = zf - i * Tr; k.add('unit', stone(w, R * (i + 1), Tr + nose, i), x0 - w / 2, R * (i + 1) / 2, z - Tr / 2 + nose / 2, { c: k.tint(.06, .02) }); }
+    const zl = zf - n * Tr, land = .9; k.add('unit', stone(w, R * n, land, 9), x0 - w / 2, R * n / 2, zl - land / 2 + nose / 2, { c: k.tint(.06, .02) }); const zw = zl - land;
+    for (let y = 0, r = 0; y < 2.3; y += .32, r++) for (let x = -1.2 - (r % 2) * .3; x < .6; x += .6) { const xa = Math.max(x, -1.2), xb = Math.min(x + .6, .6); if (xb - xa < .1) continue; if (y < R * n + .02 && xa > x0 - w - .02 && xb < x0 + .02) continue; k.add('wall', stone(xb - xa - .006, .314, .2, r), (xa + xb) / 2, y + .157, zw - .1, { c: k.tint(.05, .02) }); }
+    k.box('timber', .9, 1.0, .06, x0 - w / 2, R * n + .5, zw - .03, { r: .004, grain: 'y' }); k.box('unit', w + .2, .18, .25, x0 - w / 2, R * n + 1.1, zw + .05, { r: .006, wob: .002, chip: .004, wf: 8 });
+    for (const sx of [x0 - w + .06, x0 - .06]) { const pts = []; for (let i = 0; i <= n; i++) pts.push([sx, R * (i + .5) + .86, zf - i * Tr + .1]); pts.push([sx, R * n + .86, zw + .1]); k.add('rail', tube(pts, .02, 8), 0, 0, 0, {});
+      for (let i = 0; i < n; i++) k.add('rail', tube([[sx, R * (i + 1), zf - i * Tr], [sx, R * (i + 1) + .86 - R * .5, zf - i * Tr]], .009, 6), 0, 0, 0, {}); k.add('rail', tube([[sx, R, zf + .1], [sx, R + .95, zf + .1]], .028, 10), 0, 0, 0, {}); }
+    return { r: 1.3, y: .9, x: -.2, az: 40 };
+  },
+
+  // A porch with painted posts, a painted board floor and insect screens between the posts, against a painted board wall
+  porch(k, L, mode) {
+    const tint = (v = .04) => k.tint(v, .02);
+    if (mode === 'sample') { k.beam('post', .09, .40, .09, -.12, .20, 0, { grain: 'y' }); k.box('mesh', .26, .30, .002, .06, .18, 0, { r: .0003 }); k.beam('post', .03, .30, .04, .2, .18, 0, { grain: 'y' }); k.beam('deck', .5, .025, .09, 0, .0125, .14, { grain: 'x' }); return { r: .3, y: .17 }; }
+    const W = 1.9, D = 1.5, H = 2.25, z0 = -D / 2, z1 = D / 2, a = -W / 2, b = W / 2, yd = .35;
+    for (let z = z0; z < z1; z += .1) k.beam('deck', W, .025, .092, 0, yd - .0125, z + .046, { grain: 'x', c: tint(.06) }); for (const x of [a + .05, 0, b - .05]) k.beam('post', .045, yd - .03, D, x, (yd - .03) / 2, 0, { grain: 'z' });
+    for (let y = .06; y < H + .1; y += .11) k.beam('siding', W, .14, .018, 0, yd + y, z0 - .01, { grain: 'x', rx: -.08, c: tint() }); k.beam('siding', .018, H, D * .99, a - .01, yd + H / 2, 0, { grain: 'y', c: tint() });
+    const posts = [[a + .05, z1 - .05], [-.2, z1 - .05], [b - .05, z1 - .05], [b - .05, 0], [b - .05, z0 + .05]]; for (const [x, z] of posts) k.beam('post', .1, H, .1, x, yd + H / 2, z, { grain: 'y' });
+    k.beam('post', W, .14, .1, 0, yd + H - .07, z1 - .05, { grain: 'x' }); k.beam('post', .1, .14, D, b - .05, yd + H - .07, 0, { grain: 'z' }); k.box('siding', W + .1, .02, D + .1, 0, yd + H + .01, 0, { r: .002, grain: 'x' });
+    const screen = (x0, z0_, x1, z1_) => { const l = Math.hypot(x1 - x0, z1_ - z0_), ang = Math.atan2(z1_ - z0_, x1 - x0); k.within({ x: (x0 + x1) / 2, z: (z0_ + z1_) / 2, ry: -ang }, () => { k.box('mesh', l - .1, H - .7, .002, 0, yd + .55 + (H - .7) / 2, 0, { r: .0002, flat: 1 }); k.beam('post', l - .1, .14, .04, 0, yd + .5, 0, { grain: 'x' }); k.beam('post', l - .1, .07, .04, 0, yd + .07, 0, { grain: 'x' }); k.beam('post', .03, .42, .025, 0, yd + .28, 0, { grain: 'y' }); }); };
+    for (let i = 0; i < posts.length - 1; i++) { const [x0, z0_] = posts[i], [x1, z1_] = posts[i + 1]; if (i === 0) continue; screen(x0, z0_, x1, z1_); }
+    return { r: 1.35, y: 1.3, x: 0 };
+  },
+
+  // A fence of cedar boards nailed to rails between posts, the far end without boards so the rails and bolts show
+  fence(k, L, mode) {
+    const bw = .14, bt = .019, BH = 1.8, dog = (seed, bh = BH) => bend(rbox(bw, bh, bt, { r: .002, wob: .0008, wf: 9, len: .06, seed, grain: 'y' }), (x, y, z) => [x, y - (y > bh / 2 - .04 ? Math.max(0, Math.abs(x) - bw / 2 + .04) : 0), z]);
+    if (mode === 'sample') { k.add('unit', dog(1, .42), -.08, .01, .02, { rx: -Math.PI / 2, ry: 1.3, c: k.tint(.1, .04) }); k.add('unit', dog(2, .42), .06, .03, .05, { rx: -Math.PI / 2, ry: 1.2, c: k.tint(.1, .04) }); k.beam('post', .089, .25, .089, .2, .125, -.15, { grain: 'y' }); k.add('bolt', tube([[0, 0, 0], [0, 0, .012]], .008, 10), .2, .18, -.105, {}); return { r: .3, y: .08 }; }
+    const W = 1.9, ph = 2.0; for (const x of [0, -1.85]) { k.beam('post', .089, ph + .3, .089, x - .045, (ph - .3) / 2, -.07, { grain: 'y' }); for (const y of [.35, 1.0, 1.65]) k.add('bolt', tube([[0, 0, 0], [0, 0, .012]], .008, 10), x - .045, y, -.025, {}); }
+    for (const y of [.30, .95, 1.6]) k.beam('post', 1.85, .089, .038, -.925, y, -.0055 - .019, { grain: 'x' });
+    for (let x = .0, i = 0; x < W * .72; x += bw + .003, i++) k.add('unit', dog(i % 9), -x - bw / 2, BH / 2 + .05 + k.between(-.005, .005), .006, { c: k.tint(.12, .05) });
+    return { r: 1.25, y: 1.0, x: -.9 };
+  },
+
+  // A thatched roof of water reed on battens: a thick coat laid butt ends out, a ridge rolled over the top and held with hazel rods.
+  // Cut back at one end to show the bundles and the battens they are tied to
+  thatch(k, L, mode) {
+    const bundle = (len, r, seed) => tube([[0, 0, 0], [0, len * .5, .002], [0, len, 0]], q => r * (1 - .35 * q), 8, true);
+    if (mode === 'sample') { for (let i = 0; i < 3; i++) k.add('straw', bundle(.55, .05, i), -.1 + i * .1, .05, .2, { rx: -Math.PI / 2, ry: .1 * i, c: k.tint(.08, .04) }); k.add('rod', tube([[-.2, 0, 0], [.2, .002, 0]], .008, 6), 0, .02, -.18, {}); return { r: .33, y: .06 }; }
+    const W = 1.95, S = 1.8, pitch = 50 * Math.PI / 180, y0 = 1.32, th = .30;
+    k.within({ x: 0, y: y0, z: .55, rx: pitch - Math.PI / 2 }, () => {
+      for (let x = -W / 2 + .12; x < W / 2; x += .57) k.beam('timber', .05, S + .4, .12, x, S / 2 - .05, -.06, { grain: 'y' }); for (let y = .1; y < S; y += .25) k.beam('batten', W, .05, .025, 0, y, .0125, { grain: 'x' });
+      const cut = W / 2 - .45; k.add('cut', rbox(cut + W / 2, S, th, { r: .05, wob: .012, wf: 4, len: .06, faces: 'Z' }), (cut - W / 2) / 2, S / 2 - .1, .025 + th / 2, {}); k.add('straw', rbox(cut + W / 2, S, th, { r: .05, wob: .012, wf: 4, len: .06, faces: 'xXyYz' }), (cut - W / 2) / 2, S / 2 - .1, .025 + th / 2, {});
+      for (let x = cut + .03; x < W / 2 - .05; x += .1) for (let y = 0, r = 0; y < S * .7; y += .3, r++) if (x < cut + .25 - y * .1) k.add('straw', bundle(.9, .045, r), x + (r % 2) * .03, y - .1, .06 + (r % 3) * .03, { rx: -.15, c: k.tint(.08, .04) });
+      for (let x = cut + .05; x < W / 2; x += .5) k.add('rod', tube([[x, .1, .02], [x + .1, .1, .07]], .003, 4), 0, 0, 0, {});
+    });
+    const top = [0, y0 + Math.cos(pitch) * 0 + S * Math.sin(pitch) * .97, .55 - S * Math.cos(pitch) * .97];
+    k.add('ridge', tube([[-W / 2, 0, 0], [(W / 2 - .45), 0, 0]], .2, 16, true), 0, top[1] + .1, top[2] - .02, {}); for (let x = -W / 2 + .1; x < W / 2 - .5; x += .25) for (const sgn of [-1, 1]) k.add('rod', tube([[x, 0, -.15], [x + sgn * .12, .2, 0], [x + sgn * .24, 0, .15]].map(([a, b, c]) => [a, b + top[1] + .1, c + top[2] - .02 + (b > .1 ? 0 : 0)]), .007, 5), 0, 0, 0, {});
+    k.add('rod', tube([[-W / 2, top[1] + .19, top[2] - .2 + .06], [W / 2 - .5, top[1] + .19, top[2] - .2 + .06]], .008, 5), 0, 0, 0, {});
+    stub(k, 'white', W - .06, y0 - .02, .36, 0, .22); return { r: 1.6, y: 1.5, up: 1 };
+  },
+
+  // A turf roof: boards on rafters, layers of birch bark (or a membrane), soil and grass, held at the eaves by a log.
+  // Each layer stops shorter so the one under it shows
+  turf(k, L, mode) {
+    if (mode === 'sample') { k.box('soil', .30, .10, .24, -.03, .05, .02, { r: .02, wob: .01, wf: 9 }); k.box('grass', .30, .02, .24, -.03, .105, .02, { r: .01, wob: .008, wf: 14 }); k.box('bark', .26, .004, .18, .14, .002, -.14, { r: .002, ry: .4, wob: .003, wf: 9 }); return { r: .3, y: .07 }; }
+    const W = 1.95, S = 1.75, pitch = 27 * Math.PI / 180, y0 = 1.32, lim = (x, f) => S * (1 - f * smooth(-.2, W / 2, x));
+    k.within({ x: 0, y: y0, z: .62, rx: pitch - Math.PI / 2 }, () => {
+      for (let x = -W / 2 + .12; x < W / 2; x += .6) pole(k, 'unit', [[x, -.15, -.09], [x, S + .2, -.09]], .07);
+      for (let x = -W / 2; x < W / 2 - .01; x += .16) k.beam('unit', .155, S + .1, .03, x + .08, S / 2, .0, { grain: 'y' });
+      const layer = (slot, f, z, t, o = {}) => { for (let x = -W / 2; x < W / 2 - .01; x += .3) { const l = lim(x + .15, f); k.box(slot, Math.min(.34, W / 2 - x + .02), l, t * k.between(.92, 1.08), x + .15, l / 2 + .02, z + t / 2, { r: .003, ...o }); } };
+      layer('bark', .25, .016, .004, { wob: .003, wf: 6 }); layer('soil', .45, .021, .11, { r: .03, wob: .015, wf: 4 }); layer('grass', .55, .131, .035, { r: .015, wob: .012, wf: 5 });
+      pole(k, 'unit', [[-W / 2, .07, .09], [W / 2, .07, .09]], .07); for (let x = -W / 2 + .25; x < W / 2; x += .5) k.beam('unit', .05, .25, .04, x, .05, .03, { grain: 'y' });
+    });
+    stub(k, 'white', W - .06, y0 - .02, .36, 0, .22); return { r: 1.35, y: 1.25, up: 1 };
+  },
+
+  // A field shelter of round poles tied together, with a thick roof of straw over cross poles, on a beaten mud floor
+  chhappar(k, L, mode) {
+    const straw = (len, r) => tube([[0, 0, 0], [0, len * .5, .003], [0, len, 0]], q => r * (1 - .3 * q), 7, true);
+    if (mode === 'sample') { pole(k, 'pole', [[-.18, .04, .05], [.18, .045, .06]], .04); for (let i = 0; i < 5; i++) k.add('straw', straw(.42, .03), -.15 + i * .03, .03, -.12, { rz: -Math.PI / 2, ry: .1 * i - .2, c: k.tint(.1, .04) }); k.add('tie', tube([[-.02, .09, .06], [-.02, .0, .06]], .004, 5), 0, 0, 0, {}); return { r: .3, y: .06 }; }
+    const W = 1.9, D = 1.5, H = 2.0, a = -W / 2 + .08, b = W / 2 - .08, z0 = -D / 2 + .08, z1 = D / 2 - .08;
+    k.box('floor', W + .3, .06, D + .3, 0, .03, 0, { r: .04, wob: .01, wf: 4, len: .06 });
+    const crook = (x, z, h) => pole(k, 'pole', [[x, .03, z], [x + k.between(-.03, .03), h * .5, z + k.between(-.03, .03)], [x + k.between(-.04, .04), h, z]], q => .06 * (1 - .25 * q)); for (const [x, z, hh] of [[a, z0, H + .15], [b, z0, H + .15], [a, z1, H - .1], [b, z1, H - .1]]) crook(x, z, hh);
+    for (const [z, hh] of [[z0, H + .1], [z1, H - .15]]) pole(k, 'pole', [[a - .15, hh, z], [0, hh + .02, z + .01], [b + .15, hh, z]], .05);
+    for (let x = a; x <= b + .01; x += .3) pole(k, 'pole', [[x, H + .17, z0 - .2], [x, H + .04, 0], [x + .01, H - .1, z1 + .2]], .03);
+    for (const [x, z, hh] of [[a, z0, H + .1], [b, z0, H + .1], [a, z1, H - .15], [b, z1, H - .15]]) for (let i = 0; i < 4; i++) k.add('tie', tube([[x - .07, hh - .04 + i * .02, z - .07], [x + .07, hh + i * .02, z + .07]], .005, 5), 0, 0, 0, {});
+    const tilt = Math.atan2(.25, D + .4); k.within({ y: H + .26, z: 0, rx: tilt }, () => { k.box('straw', W + .4, .16, D + .5, 0, 0, 0, { r: .06, wob: .03, wf: 3, len: .06 }); for (let x = -W / 2 - .15; x < W / 2 + .2; x += .045) for (const zz of [D / 2 + .22, -D / 2 - .22]) k.add('straw', straw(.30, .022), x, -.04, zz, { rx: zz > 0 ? 1.45 : -1.45, c: k.tint(.1, .04) }); });
+    return { r: 1.35, y: 1.15, x: 0 };
+  },
 };
