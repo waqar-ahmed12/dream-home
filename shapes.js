@@ -386,4 +386,81 @@ const BUILD = {
     });
     stub(k, 'white', W - .06, y0 - .02, .36, 0, .22); return { r: 1.35, y: 1.3, up: 1 };
   },
+
+  // A window set in a plastered wall: aluminium sliders behind a painted grille, a wooden lattice (pinjra), a sliding sash,
+  // a casement with louvred shutters, or a triple-glazed timber and aluminium window. In the sample it stands alone, small
+  window(k, L, mode) {
+    const K = L.kind, sample = mode === 'sample', ow = sample ? .44 : 1.0, oh = sample ? .40 : 1.25, sill = sample ? 0 : .62, tint = (v = .05) => k.tint(v, .02);
+    const bar = (slot, x0, y0, x1, y1, d, z, o = {}) => k.box(slot, Math.abs(x1 - x0), Math.abs(y1 - y0), d, (x0 + x1) / 2, sill + (y0 + y1) / 2, z, { r: .0012, len: .06, grain: Math.abs(x1 - x0) > Math.abs(y1 - y0) ? 'x' : 'y', c: o.c || tint(), ...o });
+    const frame = (slot, x0, y0, x1, y1, w, d, z, o) => { bar(slot, x0, y0, x1, y0 + w, d, z, o); bar(slot, x0, y1 - w, x1, y1, d, z, o); bar(slot, x0, y0 + w, x0 + w, y1 - w, d, z, o); bar(slot, x1 - w, y0 + w, x1, y1 - w, d, z, o); };
+    const glass = (x0, y0, x1, y1, z, t = .005) => k.box('glass', x1 - x0, y1 - y0, t, (x0 + x1) / 2, sill + (y0 + y1) / 2, z, { r: .0005, len: .3, flat: 1 });
+    const A = -ow / 2, B = ow / 2;
+    if (K === 'grille') {
+      frame('frame', A, 0, B, oh, .045, .07, 0); for (const [i, z] of [[0, -.014], [1, .014]]) { const x0 = i ? -.02 : A + .04, x1 = i ? B - .04 : .02; frame('frame', x0, .04, x1, oh - .04, .035, .022, z); glass(x0 + .03, .07, x1 - .03, oh - .07, z); }
+      const gz = .085; frame('grille', A + .01, .01, B - .01, oh - .01, .025, .006, gz); for (let x = A + .12; x < B - .06; x += .11) bar('grille', x - .006, .03, x + .006, oh - .03, .006, gz); for (const y of [oh * .33, oh * .66]) bar('grille', A + .03, y - .012, B - .03, y + .012, .006, gz + .004);
+      for (let x = A + .12; x < B - .06; x += .22) { const pts = []; for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12; pts.push([x + .055 + Math.cos(a) * .055, oh * .66 + .012 + Math.sin(a) * .055 + .002, gz + .004]); } k.add('grille', tube(pts, .004, 6), 0, sill, 0, {}); }
+    }
+    if (K === 'pinjra') {                                                                                // strips crossing at 60 degrees make a lattice of triangles and stars
+      const fw = .07; frame('timber', A, 0, B, oh, fw, .07, 0); bar('timber', A + fw, oh / 2 - .025, B - fw, oh / 2 + .025, .06, 0);
+      for (const [y0, y1] of [[fw, oh / 2 - .025], [oh / 2 + .025, oh - fw]]) { const x0 = A + fw, x1 = B - fw, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, sp = .055, R = Math.hypot(x1 - x0, y1 - y0) / 2 + sp;
+        [0, Math.PI / 3, -Math.PI / 3].forEach((ang, f) => { for (let o = -R; o <= R; o += sp) { const nx = -Math.sin(ang), ny = Math.cos(ang), px = cx + nx * o, py = cy + ny * o, dx = Math.cos(ang), dy = Math.sin(ang); let t0 = -9, t1 = 9;
+          for (const [p, d, lo, hi] of [[px, dx, x0, x1], [py, dy, y0, y1]]) { if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) t0 = 9; continue; } const a = (lo - p) / d, b = (hi - p) / d; t0 = Math.max(t0, Math.min(a, b)); t1 = Math.min(t1, Math.max(a, b)); }
+          if (t1 - t0 < .02) continue; const len = t1 - t0, mx = px + dx * (t0 + t1) / 2, my = py + dy * (t0 + t1) / 2; k.add('strip', rbox(len, .011, .018 - f * .002, { r: .0012, len: .05, grain: 'x' }), mx, sill + my, (f - 1) * .006, { rz: ang, c: tint(.06) }); } }); }
+    }
+    if (K === 'sash') {                                                                                  // a box frame and two sashes, the lower one pushed up, six panes each
+      frame('timber', A, 0, B, oh, .065, .12, 0); const mid = oh / 2, lift = .14;
+      [[mid - .02, oh - .065, -.022], [.065 + lift, mid + .02 + lift, .022]].forEach(([y0, y1, z]) => { const x0 = A + .062, x1 = B - .062; frame('timber', x0, y0, x1, y1, .05, .045, z); glass(x0 + .04, y0 + .04, x1 - .04, y1 - .04, z, .004);
+        for (const f of [1 / 3, 2 / 3]) bar('timber', mix(x0, x1, f) - .011, y0 + .05, mix(x0, x1, f) + .011, y1 - .05, .028, z); bar('timber', x0 + .05, (y0 + y1) / 2 - .011, x1 - .05, (y0 + y1) / 2 + .011, .028, z); });
+      k.box('brass', .06, .012, .03, 0, sill + mid + .02 + lift + .01, .03, { r: .004 }); k.box('timber', ow + .12, .045, .16, 0, sill - .02, .03, { r: .004, grain: 'x' });
+    }
+    if (K === 'shutter' || K === 'triple') {                                                             // casement in the opening
+      const tri = K === 'triple', fd = tri ? .092 : .07, fw = tri ? .078 : .06; frame('timber', A, 0, B, oh, fw, fd, 0);
+      if (tri) frame('frame', A - .004, -.004, B + .004, oh + .004, fw * .6, .004, fd / 2 + .002, { c: [1, 1, 1] });
+      const sx0 = A + fw - .01, sx1 = B - fw + .01, sw = .07;
+      k.within({ x: sx0, z: fd / 2, ry: tri ? .55 : 0 }, () => { const w = sx1 - sx0; frame('timber', 0, fw - .01, w, oh - fw + .01, sw, fd * .85, -fd * .42);
+        if (tri) { for (const z of [-.012, -.036, -.060]) glass(sw - .01, fw + sw - .02, w - sw + .01, oh - fw - sw + .02, z, .004); for (const z of [-.024, -.048]) frame('spacer', sw - .012, fw + sw - .022, w - sw + .012, oh - fw - sw + .022, .008, .011, z, { c: [1, 1, 1] }); }
+        else { glass(sw - .01, fw + sw - .02, w - sw + .01, oh - fw - sw + .02, -.03); bar('timber', w / 2 - .012, fw + sw, w / 2 + .012, oh - fw - sw, .03, -.03); } });
+      if (!tri) [[A, -1, 1.75], [B, 1, .5]].forEach(([x, s, open]) => { const w = ow / 2, h = oh; k.within({ x: x - s * .005, z: .12, ry: s * open }, () => { const o = -s, x0 = o < 0 ? -w : 0, x1 = o < 0 ? 0 : w; frame('shutter', x0, 0, x1, h, .05, .03, .015);
+        for (let y = .07; y < h - .06; y += .045) k.add('shutter', rbox(w - .1, .05, .006, { r: .001, grain: 'x' }), (x0 + x1) / 2, sill + y, .015, { rx: -.7, c: tint() }); for (const y of [.15, h - .15]) k.box('iron', .18, .025, .004, (x0 + x1) / 2 - o * (w / 2 - .09), sill + y, .033, { r: .001 }); }); });
+    }
+    if (sample) return { r: .32, y: .22, el: 14 };
+    const W = 1.9, H = 2.05, T = .23, wz = -.03; k.box('white', W, sill, T, 0, sill / 2, wz, { r: .004, wob: .0015, wf: 3 }); k.box('white', W, H - sill - oh, T, 0, sill + oh + (H - sill - oh) / 2, wz, { r: .004, wob: .0015, wf: 3 });
+    for (const s of [-1, 1]) k.box('white', (W - ow) / 2, oh, T, s * (ow / 2 + (W - ow) / 4), sill + oh / 2, wz, { r: .004, wob: .0015, wf: 3 });
+    return { r: 1.25, y: 1.05, x: 0 };
+  },
+
+  // A heavy double door of panels in a frame, iron studs and a ring, one leaf open, in a plastered wall
+  door(k, L, mode) {
+    const sample = mode === 'sample', tint = (v = .06) => k.tint(v, .03);
+    const leaf = (w, h, d) => {                                                                            // built with its hinge edge at x = 0, running to x = w
+      const st = .11, rl = .12, mid = h * .42, b = (slot, x0, y0, x1, y1, dd, z = 0) => k.beam(slot, x1 - x0, y1 - y0, dd, (x0 + x1) / 2, (y0 + y1) / 2, z, { grain: x1 - x0 > y1 - y0 ? 'x' : 'y', r: .003 });
+      b('timber', 0, 0, st, h, d); b('timber', w - st, 0, w, h, d); for (const y of [0, mid - rl / 2, h - rl]) b('timber', st, y, w - st, y + rl, d); b('timber', st, h * .75, w - st, h * .75 + rl * .7, d);
+      for (const [y0, y1] of [[rl, mid - rl / 2], [mid + rl / 2, h * .75], [h * .75 + rl * .7, h - rl]]) { const pw = w - 2 * st, ph = y1 - y0, pn = bend(rbox(pw + .01, ph + .01, d * .55, { r: .004, len: .03, grain: 'y' }), (x, y, z) => [x, y, z + (z > 0 ? .008 * smooth(.0, .035, Math.min(pw / 2 - Math.abs(x), ph / 2 - Math.abs(y))) : 0)]); k.add('timber', pn, w / 2, (y0 + y1) / 2, 0, { c: tint() });
+        const R = Math.min(pw, ph) * .28, ros = bend(sheet((a, t) => [Math.cos(a * Math.PI * 2) * R * t, Math.sin(a * Math.PI * 2) * R * t, 0], 48, 8, (a, t) => [a * R * 3, t * R]), (x, y) => { const r = Math.hypot(x, y) / R, ang = Math.atan2(y, x); return [x, y, .006 * (1 - r) * (.6 + .4 * Math.cos(ang * 8)) + .002 * Math.cos(r * 9)]; }); if (ph > .2) k.add('timber', ros, w / 2, (y0 + y1) / 2, d * .275 + .008, { c: tint() }); }
+      for (let y = .1; y < h; y += .19) for (const x of [st / 2, w - st / 2]) k.add('iron', bend(sheet((a, t) => [Math.cos(a * 6.283) * .011 * t, Math.sin(a * 6.283) * .011 * t, 0], 12, 3, (a, t) => [a * .03, t * .01]), (x2, y2) => [x2, y2, .007 * Math.sqrt(Math.max(0, 1 - (Math.hypot(x2, y2) / .011) ** 2))]), x, y, d / 2 + .0005, {});
+    };
+    if (sample) { k.within({ x: -.17, y: .0, z: .0, rx: -1.25 }, () => { k.within({ x: 0, y: 0, z: 0 }, () => { const w = .34, h = .40, st = .11; k.beam('timber', st, h, .065, st / 2, h / 2, 0, { grain: 'y' }); k.beam('timber', w - st, .12, .065, st + (w - st) / 2, .06, 0, { grain: 'x' }); k.beam('timber', w - st, .12, .065, st + (w - st) / 2, h - .06, 0, { grain: 'x' }); k.add('timber', rbox(w - st + .01, h - .24 + .01, .036, { r: .004 }), st + (w - st) / 2, h / 2, 0, {}); for (let y = .06; y < h; y += .19) k.add('iron', tube([[0, 0, 0], [0, 0, .006]], .011, 12), st / 2, y, .0325, {}); }); }); return { r: .33, y: .10 }; }
+    const W = 1.9, H = 2.45, T = .30, dw = 1.15, dh = 2.15, d = .065;
+    for (const s of [-1, 1]) k.box('white', (W - dw) / 2, H, T, s * (dw / 2 + (W - dw) / 4), H / 2, -.05, { r: .004, wob: .0015, wf: 3 }); k.box('white', dw, H - dh, T, 0, dh + (H - dh) / 2, -.05, { r: .004, wob: .0015, wf: 3 });
+    for (const s of [-1, 1]) k.beam('timber', .11, dh, .16, s * (dw / 2 - .055), dh / 2, .02, { grain: 'y' }); k.beam('timber', dw, .13, .16, 0, dh - .065, .02, { grain: 'x' }); k.beam('timber', dw, .05, .18, 0, .025, .02, { grain: 'x' });
+    const lw = (dw - .22) / 2, lh = dh - .18; k.within({ x: -dw / 2 + .11, y: .05, z: .03, ry: 0 }, () => leaf(lw, lh, d)); k.within({ x: dw / 2 - .11, y: .05, z: .03, ry: Math.PI + 1.05 }, () => leaf(lw, lh, d));
+    k.add('iron', tube(Array.from({ length: 25 }, (_, i) => { const a = i / 24 * Math.PI * 2; return [Math.cos(a) * .055, Math.sin(a) * .055, 0]; }), .007, 8, false), -dw / 2 + .11 + lw - .14, .05 + lh * .45, .03 + d / 2 + .012, {});
+    return { r: 1.35, y: 1.2, x: 0 };
+  },
+
+  // A blind of thin split reeds tied with thread and edged with cloth, half rolled up, hung in a verandah opening
+  blind(k, L, mode) {
+    const sample = mode === 'sample', rw = .0042, gap = .0012;
+    const mat = (w, h, roll) => {                                                                          // top at y = 0 hanging down; roll = how much is rolled up at the bottom
+      const n = Math.floor(h / (rw + gap)), hang = Math.floor(n * (1 - roll)); for (let i = 0; i < hang; i++) k.add('reed', tube([[-w / 2, 0, 0], [w / 2, 0, 0]], rw / 2 * k.between(.85, 1.1), 5, false), 0, -i * (rw + gap), .002 * noise3(i * .3, 1, 2), { c: k.tint(.12, .05) });
+      const yb = -hang * (rw + gap), R = Math.max(.014, Math.sqrt((n - hang) * (rw + gap) * rw / Math.PI) + .006); if (roll > 0) k.add('reed', tube([[-w / 2, 0, 0], [w / 2, 0, 0]], R, 18, true), 0, yb - R, R * .4, { c: k.tint(.08, .04) });
+      for (const x of [-w / 2 + .012, w / 2 - .012]) k.box('cloth', .025, -yb + .02, .006, x, yb / 2, 0, { r: .002, grain: 'y' }); k.box('cloth', w, .04, .007, 0, -.01, 0, { r: .002, grain: 'x' });
+      for (let x = -w / 2 + .12; x < w / 2 - .08; x += w / 6) { k.box('tie', .002, -yb, .0055, x, yb / 2, 0, { r: .0006 }); if (roll > 0) { k.add('tie', tube([[0, 0, .004], [0, yb - 2 * R - .01, R * .8 + .004]], .0016, 5), x, 0, 0, {}); } }
+      if (roll > 0) for (const x of [-w / 3, w / 3]) k.add('tie', tube(Array.from({ length: 17 }, (_, i) => { const a = i / 16 * Math.PI * 2; return [0, Math.cos(a) * (R + .002), Math.sin(a) * (R + .002)]; }), .0018, 5, false), x, yb - R, R * .4, {});
+    };
+    if (sample) { k.within({ y: .32, z: -.02 }, () => mat(.46, .30, .45)); k.box('timber', .52, .03, .03, 0, .335, -.02, { grain: 'x' }); for (const x of [-.24, .24]) k.box('timber', .03, .34, .03, x, .17, -.04, { grain: 'y' }); return { r: .32, y: .17, el: 14 }; }
+    const W = 1.9, H = 2.4, T = .35, ow = 1.3, oh = 2.0; for (const s of [-1, 1]) k.box('white', (W - ow) / 2, H, T, s * (ow / 2 + (W - ow) / 4), H / 2, -.05, { r: .006, wob: .002, wf: 3 }); k.box('white', ow, H - oh, T, 0, oh + (H - oh) / 2, -.05, { r: .006, wob: .002, wf: 3 });
+    k.box('timber', ow + .02, .05, .05, 0, oh - .04, .16, { grain: 'x' }); k.within({ y: oh - .07, z: .16 }, () => mat(ow - .04, oh - .10, .42));
+    return { r: 1.3, y: 1.15, x: 0 };
+  },
 };
