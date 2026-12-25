@@ -38,14 +38,15 @@ float bump(float d, float r0, float r1){ return 1.-smoothstep(r0,r1,d); }
 
 const SURF = {
   // fired clay: folds from the mould, pits, sand, dark specks, optional salt bloom
-  brick: { tile: .5, c: ['#a9664a', '#87493a', '#c68c6c', '#3b2b26', '#dccfbf'], k: { fold: .5, pit: .5, salt: 0, sand: 1 }, gl: `
+  brick: { tile: .5, c: ['#a9664a', '#87493a', '#c68c6c', '#3b2b26', '#dccfbf'], k: { fold: .5, pit: .5, salt: 0, sand: 1, gloss: 0 }, gl: `
     vec2 o=p+.012*vec2(N(p,vec2(17),61),N(p,vec2(17),62)); float A=F(p,vec2(2,3),4,1), B=F(p,vec2(11),5,7), C=F(o,vec2(3,9),5,41), s1=N(p,vec2(430),3), s2=N(p,vec2(190),5), s3=N(p,vec2(80),6);
     a=mix(c0,c1,smoothstep(-.15,.55,A+B*.55)); a=mix(a,c2,.8*smoothstep(.0,.6,C*.9-A*.4)); a*=1.+.15*s1+.14*s2+.10*s3+.10*B;
     float f=smoothstep(.30,.85,R(o,vec2(4,15),4,21)); h=B*.0005+A*.0006+s3*.00022+k_sand*(s1*.00011+s2*.00016)-k_fold*f*.0016; a*=1.-k_fold*f*.34;
     V v=cel(p+.0035*vec2(N(p,vec2(110),63),N(p,vec2(110),64)),vec2(52),31), z=cel(p+.002*vec2(N(p,vec2(150),65),N(p,vec2(150),66)),vec2(120),32); float q=max(bump(v.d,.02,.06+.36*pow(v.r.x,5.))*step(.6,v.r.y),bump(z.d,.05,.10+.30*pow(z.r.x,4.))*step(.62,z.r.y)*.8)*min(1.,k_pit*1.5); h-=q*.0010; a*=1.-.42*q;
     V g=cel(p,vec2(140),33); float sp=bump(g.d,.08,.10+.30*g.r.z*g.r.z)*step(.90,g.r.x); a=mix(a,g.r.y>.62?c4:c3,sp*.55);
     float S=k_salt*smoothstep(.05,.6,F(p,vec2(3),5,51)+.15)*(.55+.45*s2); a=mix(a,c4,clamp(S,0.,.8));
-    r=.92-.05*s2; k=.85;` },  // sand and lime or cement
+    r=mix(.92-.05*s2,.34+.30*smoothstep(-.3,.5,A+.4*B)+.5*q,k_gloss); k=.85-.6*k_gloss;` },
+  // sand and lime or cement
   mortar: { tile: .4, c: ['#b9afa0', '#8d8478', '#e4dccd'], k: { grain: 1, dirt: .3 }, gl: `
     float s1=N(p,vec2(330),3), s2=N(p,vec2(150),4), B=F(p,vec2(6),5,9); V v=cel(p,vec2(170),12);
     a=mix(c0,c1,smoothstep(-.2,.6,B)*(.35+k_dirt)); a=mix(a,v.r.x>.6?c2:c1,.45*bump(v.d,.25,.55)*step(.55,v.r.y)); a*=1.+.16*s1+.1*s2;
@@ -71,16 +72,16 @@ const SURF = {
   // white slip, painted cobalt and turquoise, one thick glaze over all. The drawing comes from PATTERN below
   glaze: { tile: .2, c: ['#f1f1ea', '#1b3fa0', '#17a5ae', '#a65a3e', '#0a1c58', '#c9a24a'], k: { craze: .5, wear: .2, relief: 1, matt: 0 }, gl: `
     vec2 w=p+.0022*vec2(N(p,vec2(9),1),N(p,vec2(9),2))+.0009*vec2(N(p,vec2(40),3),N(p,vec2(40),4)); vec4 t=texture2D(uPat,w), e=texture2D(uPat,w+vec2(.004,0.)), b=texture2D(uPat,w-vec2(.004,0.));
-    float pool=F(p,vec2(7),4,5), brush=N(p,vec2(18,70),6);
+    float pool=F(p,vec2(7),4,5)*(1.-.8*k_matt), brush=N(p,vec2(18,70),6)*(1.-.9*k_matt);
     a=c0*(1.+.05*pool-.03*N(p,vec2(55),7)); vec3 blue=mix(c1,c4,smoothstep(-.3,.6,pool+.5*brush)); vec3 tq=c2*(1.+.22*pool+.16*brush);
     a=mix(a,tq,t.g*(.93+.07*brush)); a=mix(a,blue,t.b*(.94+.06*brush)); a=mix(a,c5,t.r); a=mix(a,blue*.55,.35*(abs(e.b-b.b)+abs(e.g-b.g)));
     V v=vor(p,vec2(17),1.,21), u=vor(p+.3,vec2(29),1.,22); float cz=k_craze*max(bump(v.e,.004,.014),.6*bump(u.e,.004,.012)); a*=1.-.28*cz;
     V g=cel(p,vec2(60),25); float ph=bump(g.d,.04,.12)*step(.9,g.r.x); a=mix(a,c3*.7,ph);
     float ch=k_wear*smoothstep(.60,.66,F(p,vec2(9),5,27)+.10*N(p,vec2(70),29)); a=mix(a,c3*(1.+.2*N(p,vec2(120),28)),ch);
-    h=k_relief*(max(t.b,t.g)*.00035)+pool*.00022-cz*.00004-ph*.0003-ch*.0009; r=mix(mix(.10,.55,k_matt)+.03*pool+.12*cz,.92,max(ch,ph)); k=mix(.03,.8,max(ch,k_matt*.5));` },
+    h=k_relief*(max(t.b,t.g)*.00035)+pool*.00022-cz*.00004-ph*.0003-ch*.0009; r=mix(mix(.10,.58,k_matt)+.03*pool+.12*cz,.92,max(ch,ph)); k=mix(.03,.8,max(ch,k_matt*.5));` },
   // sawn, planed or split wood. The grain runs along y. grey = silver weathering, paint = opaque coat (c4), knot 0..1
-  wood: { tile: .8, c: ['#b07a4f', '#7c4a2c', '#d2a273', '#8d8a84', '#7a1f16'], k: { ring: 1, wave: 1, fibre: 1, grey: 0, paint: 0, knot: .3, saw: 0, gloss: 0 }, gl: `
-    float bend=k_wave*(.035*N(p,vec2(3,2),1)+.012*N(p,vec2(8,4),2)); vec2 o=vec2(p.x+bend,p.y); float kn=0.;
+  wood: { tile: .8, c: ['#b07a4f', '#7c4a2c', '#d2a273', '#8d8a84', '#7a1f16'], k: { ring: 1, wave: 1, fibre: 1, grey: 0, paint: 0, knot: .3, saw: 0, gloss: 0, matt: 0 }, gl: `
+    float pw=0., bend=k_wave*(.035*N(p,vec2(3,2),1)+.012*N(p,vec2(8,4),2)); vec2 o=vec2(p.x+bend,p.y); float kn=0.;
     V v=cel(p*vec2(1.,1.)+vec2(.02*N(p,vec2(4),3),0.),vec2(4,3),5); vec2 kd=v.o*vec2(1.9,.75); float kr=length(kd), has=step(1.-k_knot*.45,v.r.x); kn=has*bump(kr,.035,.10); o.x+=has*.030*exp(-kr*kr*22.)*sign(v.o.x);
     float ringP=o.x*(20.*k_ring)+1.3*N(o,vec2(3,1),7)+k_ring*(1.5*N(vec2(o.x,.5),vec2(9,1),61)+.7*N(vec2(o.x,.5),vec2(31,1),62)); float R1=fract(ringP), late=smoothstep(.30,.95,R1)*(1.-smoothstep(.93,1.,R1))*(.25+.75*H(vec2(floor(ringP),3.),vec2(4096.),63).x);
     float fib=N(o,vec2(260,9),11)*.6+N(o,vec2(520,20),12)*.4, por=smoothstep(.35,.75,N(o,vec2(360,11),13)), tone=F(p,vec2(3,1),3,15);
@@ -89,8 +90,8 @@ const SURF = {
     float g=k_grey*smoothstep(-.55,.35,F(p,vec2(4,2),4,17)+k_grey-.5); vec3 gy=c3*(1.+.28*fib-.35*por-.16*late); a=mix(a,gy,g*.92); h+=g*(late*.00035-por*.00045+fib*.0002);
     float ck=smoothstep(.62,.8,N(o,vec2(55,3),19))*g; h-=ck*.0011; a*=1.-.5*ck;
     float sw=N(p,vec2(6,170),21)*.5+N(p,vec2(14,90),22)*.5; h+=k_saw*sw*.00022; a*=1.+.08*k_saw*sw;
-    if(k_paint>0.){ float w=k_paint*(1.-.55*smoothstep(.45,.62,F(p,vec2(9,3),5,23)+(1.-k_paint)*.8)); vec3 pt=c4*(1.+.10*tone+.10*fib-.10*late); a=mix(a,pt,w); }
-    r=mix(.80,.26,k_gloss)+.06*fib+.08*g; k=.55*(1.-.8*k_gloss);` },
+    if(k_paint>0.){ float w=k_paint*(1.-.55*smoothstep(.45,.62,F(p,vec2(9,3),5,23)+(1.-k_paint)*.8)); vec3 pt=c4*(1.+.10*tone+.10*fib-.10*late); a=mix(a,pt,w); pw=w; }
+    r=mix(mix(.80,.26,k_gloss)+.06*fib+.08*g,mix(.44,.97,k_matt)+.05*fib,pw); k=mix(.55*(1.-.8*k_gloss),mix(.12,.5,k_matt),pw);` },
   // cut end of a timber: rings, rays and drying cracks
   endgrain: { tile: .3, c: ['#a9764b', '#6f4327', '#8d8a84'], k: { grey: .2 }, gl: `
     vec2 q=(p-.5)*uT-vec2(.05,-.16); float l=length(q)+.002*N(p,vec2(7),1), t=atan(q.y,q.x), R1=fract(l*260.), late=smoothstep(.4,.95,R1)*(1.-smoothstep(.95,1.,R1)), ray=N(vec2(t*4.,l*6.),vec2(400,6),3);
@@ -110,33 +111,49 @@ const SURF = {
     V v=vor(p+.02*vec2(N(p,vec2(12),21),N(p,vec2(12),22)),vec2(5),1.,23); float c=bump(v.e,.0008,.0045)*smoothstep(.75-k_crack,1.-k_crack*.8,.5+N(p,vec2(3),24))*step(.001,k_crack); h-=c*.0007; a*=1.-.5*c;
     r=mix(.93,.16,k_gloss)+.05*t*k_gloss; k=.75*(1.-.85*k_gloss);` },
   // grey concrete: bug holes, board or ply marks, optional exposed grit
-  concrete: { tile: 1, c: ['#a8a49c', '#8b877f', '#c4c0b6', '#6e6a63'], k: { hole: .6, board: 0, grit: 0, stain: .4 }, gl: `
+  concrete: { tile: 1, c: ['#a8a49c', '#8b877f', '#c4c0b6', '#6e6a63'], k: { hole: .6, board: 0, grit: 0, stain: .4, foam: 0 }, gl: `
     float A=F(p,vec2(2),5,1), B=F(p,vec2(13),5,3), s1=N(p,vec2(700),5), s2=N(p,vec2(240),6), s3=N(p,vec2(90),7);
     a=mix(c0,c1,smoothstep(-.2,.6,A+.3*B)); a=mix(a,c2,.6*smoothstep(-.05,.6,B-.3*A)); a*=1.+.07*s1+.07*s2+.05*s3; h=A*.0008+B*.0004+s1*.00007+s2*.0001+s3*.0001;
     float n=8., id=floor(p.x*n), e=abs(fract(p.x*n)-.5)*2., g=N(vec2(p.x*1.+id*.37,p.y),vec2(210,5),8); if(k_board>0.){ float s=H(vec2(id,0.),vec2(n),9).x; a*=1.+k_board*(.13*(s-.5)+.08*g); h+=k_board*(g*.00035+(s-.5)*.0016-.0018*smoothstep(.965,.995,e)); a*=1.-.35*k_board*smoothstep(.97,1.,e); }
     vec2 o=p+.0016*vec2(N(p,vec2(130),13),N(p,vec2(130),14)); V v=cel(o,vec2(70),11), w=cel(o,vec2(190),12); float q=max(bump(v.d,.03,.06+.34*pow(v.r.x,6.))*step(1.-k_hole*.45,v.r.y),.8*bump(w.d,.05,.08+.26*pow(w.r.x,3.))*step(1.-k_hole*.4,w.r.y)); h-=q*.0013; a*=1.-.30*q;
-    vec3 z; float c=chip(p,90.,.95,31,z); if(k_grit>0.){ float i=smoothstep(0.,.0006,c); a=mix(a,mix(c3,c2,z.x)*(.8+.4*z.y),i*k_grit*.8); h+=i*k_grit*.0016*(.6+.4*z.x); }
-    a=mix(a,a*.72,k_stain*smoothstep(.1,.7,F(p,vec2(7,1),5,15))); r=.88; k=.7;` },  // cut or natural stone. bed = layers along y, vein, crystal (granite), cleave (slate)
-  stone: { tile: .8, c: ['#b9a184', '#94795a', '#d6c4a8', '#8a5a3c', '#5b554c'], k: { bed: .5, vein: 0, crystal: 0, cleave: 0, rough: 1, iron: .3, gloss: 0 }, gl: `
+    vec3 z; float c=chip(p+.007*vec2(N(p,vec2(23),91),N(p,vec2(23),92)),90.,.95,31,z); if(k_grit>0.){ float i=smoothstep(0.,.0006,c); a=mix(a,mix(c3,c2,z.x)*(.8+.4*z.y),i*k_grit*.8); h+=i*k_grit*.0016*(.6+.4*z.x); }
+    if(k_foam>0.){ V f=cel(p,vec2(190),41), g2=cel(p+.37,vec2(330),42); float b=max(bump(f.d,.10,.18+.30*f.r.x),.8*bump(g2.d,.1,.42)); h-=b*.0011*k_foam; a*=1.-.20*b*k_foam; }
+    a=mix(a,a*.72,k_stain*smoothstep(.1,.7,F(p,vec2(7,1),5,15))); r=.88; k=.7;` },
+  // cut or natural stone. bed = layers along y, vein, crystal (granite), cleave (slate)
+  stone: { tile: .8, c: ['#b9a184', '#94795a', '#d6c4a8', '#8a5a3c', '#5b554c'], k: { bed: .5, vein: 0, crystal: 0, cleave: 0, rough: 1, iron: .3, gloss: 0, lichen: 0 }, gl: `
     vec2 o=p+.04*vec2(N(p,vec2(3),1),N(p,vec2(3),2)); float A=F(p,vec2(2),5,3), B=F(p,vec2(14),4,5), s1=N(p,vec2(560),7), s2=N(p,vec2(230),8), bd=F(o,vec2(2,26),4,9);
     a=mix(c0,c1,smoothstep(-.2,.6,A+B*.4)); a=mix(a,c2,.6*smoothstep(-.05,.6,B-A*.4)); a=mix(a,mix(c1,c2,step(0.,bd)),k_bed*min(1.,abs(bd)*1.3)); a*=1.+.10*s1+.07*s2;
     a=mix(a,c3,k_iron*.8*smoothstep(.1,.65,F(o,vec2(3,5),5,11)+.1*s2)); h=k_rough*(A*.0035+B*.0016+s1*.00012+s2*.0002)+k_bed*bd*.0012*k_rough;
     if(k_vein>0.){ vec2 w=p+.16*vec2(F(p,vec2(3),5,21),F(p,vec2(3),5,22)); float v1=1.-abs(N(w,vec2(3,2),23))*2., v2=1.-abs(N(w+.4,vec2(6,5),24))*2.; float vv=pow(max(v1,0.),9.)*.8+pow(max(v2,0.),16.)*.55; a=mix(a,c4,k_vein*vv*(.55+.45*N(p,vec2(7),25))); }
     if(k_crystal>0.){ V v=cel(p,vec2(150),31), w=cel(p+.21,vec2(260),32); vec3 cc=v.r.x<.42?c0:v.r.x<.68?c2:v.r.x<.86?c1:c4; cc=mix(cc,c4,step(.86,w.r.x)); a=mix(a,cc*(.9+.2*v.r.y),k_crystal); h+=k_crystal*(v.r.y-.5)*.00016*k_rough; }
     if(k_cleave>0.){ float t=0., lv=F(o,vec2(2,3),5,41)*4.; t=floor(lv)+smoothstep(.0,.12,fract(lv)); h+=k_cleave*(t*.00055+N(p,vec2(3,40),43)*.0002); a*=1.+k_cleave*.10*(fract(lv*.5)-.5); }
+    if(k_lichen>0.){ V l=cel(p+.006*vec2(F(p,vec2(40),3,52),F(p,vec2(40),3,53)),vec2(15),55); float rd=.05+.6*pow(l.r.x,2.5), L=step(1.-k_lichen*.75,l.r.y)*bump(l.d+.10*s2,rd*.55,rd+.05)*(.5+.5*l.r.z); vec3 lc=l.r.z>.74?vec3(.50,.33,.08):l.r.z>.38?vec3(.46,.48,.40):vec3(.25,.28,.18); a=mix(a,lc*(.85+.35*s2),L*.8); h+=L*(.0003+.0002*s2); }
     r=mix(.9,.12,k_gloss)+.04*B; k=.6*(1.-.9*k_gloss);` },
   // ground around the plinth: beaten earth and small gravel
   earth: { tile: 2.4, c: ['#a99679', '#8a785f', '#c2b194', '#77705f'], k: { gravel: .6 }, gl: `
     vec3 q,z; float A=F(p,vec2(2),5,1), B=F(p,vec2(13),5,3), s1=N(p,vec2(900),5);
     a=mix(c0,c1,smoothstep(-.3,.5,A)); a=mix(a,c2,.6*smoothstep(-.1,.6,B)); a*=1.+.12*s1; h=A*.0010+B*.0012+s1*.0003;
     float d=chip(p,120.,k_gravel,11,q), e=chip(p,260.,k_gravel,15,z); float i=smoothstep(0.,.0012,d), j=smoothstep(0.,.0008,e)*(1.-i); a=mix(a,mix(c3,c2,q.x)*(.7+.5*q.y),i*.85); h+=i*.004*(.5+q.z); a=mix(a,mix(c3,c2,z.x)*(.7+.5*z.y),j*.8); h+=j*.0018; r=.96; k=.8;` },
-  // sheet metal. k is bare metal: 1 shiny, 0 covered by paint, rust or patina. spangle = zinc flowers, rust 0..1, paint (c1)
-  metal: { tile: 1, c: ['#c3c7c8', '#5d7480', '#8a4f2f', '#9aa3a5'], k: { spangle: 0, rust: 0, paint: 0, dull: .4, dent: .3 }, metal: true, gl: `
+  // sheet metal. k is bare metal: 1 shiny, 0 covered by paint, rust or patina. spangle = zinc flowers, rust 0..1, paint = c0 is a coat of paint
+  metal: { tile: 1, c: ['#c3c7c8', '#9aa3a5', '#8a4f2f'], k: { spangle: 0, rust: 0, paint: 0, dull: .4, dent: .3 }, metal: true, gl: `
     float A=F(p,vec2(2),4,1), B=F(p,vec2(12),4,3), br=N(p,vec2(8,300),4); V v=cel(p,vec2(60),5); a=c0*(1.+.10*k_spangle*(v.r.x-.5)*2.+.04*A); r=.24+.22*k_dull+.10*k_spangle*(v.r.y-.5)+.05*br*k_dull; k=1.; h=A*.0012*k_dent+B*.0002*k_dent;
-    a=mix(a,c3*(1.+.12*B),k_dull*.5); if(k_paint>0.){ a=mix(a,c1*(1.+.05*A+.03*B),k_paint); k=mix(k,0.,k_paint); r=mix(r,.42,k_paint); }
+    a=mix(a,mix(c0,c1,.4)*(1.+.12*B),k_dull*.5); if(k_paint>0.){ a=mix(a,c0*(1.+.05*A+.03*B),k_paint); k=mix(k,0.,k_paint); r=mix(r,.42,k_paint); }
     float ru=smoothstep(.62-k_rust*.9,.86-k_rust*.8,.5+F(p,vec2(5),6,11))*step(.001,k_rust); a=mix(a,c2*(.65+.55*(.5+N(p,vec2(150),13))),ru); k=mix(k,0.,ru); r=mix(r,.93,ru); h+=ru*(.0003+.0003*N(p,vec2(180),14));` },
-  // one even colour with a little life in it
-  plain: { tile: 1, c: ['#888888'], k: { rough: .7, soak: .2, grain: .3 }, gl: `float B=F(p,vec2(8),5,3), s=N(p,vec2(600),5); a=c0*(1.+.05*B+.05*s*k_grain); h=(s*.00008+B*.0002)*k_grain; r=k_rough+.04*B; k=k_soak;` },
+  // one even colour with a little life in it. c1 and c2 are a darker and a lighter tone (left out: all the same)
+  plain: { tile: 1, c: ['#888888', '', ''], k: { rough: .7, soak: .2, grain: .3 }, gl: `float B=F(p,vec2(8),5,3), C=F(p,vec2(90),3,7), s=N(p,vec2(600),5); a=mix(c0,c1,smoothstep(0.,.8,B+.7*C)); a=mix(a,c2,smoothstep(0.,.8,-B+.7*C)); a*=1.+.05*B+.08*s*k_grain; h=(s*.00012+C*.0004+B*.0002)*k_grain; r=k_rough+.04*B; k=k_soak;` },
+  // straw, reed and grass, lying along y. ends 1 = you look at the cut ends
+  straw: { tile: .6, c: ['#b99a5e', '#7d6138', '#dcc58e'], k: { ends: 0, rough: .82, soak: .45 }, gl: `
+    vec2 o=p+vec2(.010*N(p,vec2(5,2),1)+.004*N(p,vec2(14,5),2),0.); float f1=N(o,vec2(150,4),3), f2=N(o,vec2(300,9),4), f3=N(o+.3,vec2(80,3),5), A=F(p,vec2(2,1),4,6), gap=smoothstep(.30,.75,-f1-.4*f2);
+    a=mix(c0,c1,smoothstep(-.1,.7,f3+.3*f2)); a=mix(a,c2,.75*smoothstep(.05,.7,f1)); a*=(1.+.22*f2+.14*A)*(1.-.6*gap); h=f1*.0011+f3*.0014+f2*.0005-gap*.0012;
+    if(k_ends>0.){ V v=cel(p,vec2(92),21); float rim=bump(v.d,.20,.46), hole=bump(v.d,.03,.15); vec3 e=mix(c1*.35,mix(c0,c2,v.r.x)*(.65+.5*v.r.y),rim)*(1.-.55*hole); a=mix(a,e*(1.+.14*A),k_ends); h=mix(h,rim*.0020*(.5+.5*v.r.z)-hole*.0012,k_ends); }
+    r=k_rough; k=k_soak;` },
+  // expanded cork board: dark, steamed granules pressed together
+  cork: { tile: .4, c: ['#4e3424', '#2a1a11', '#74503a', '#9a7755'], k: { soak: .25 }, gl: `
+    vec2 o=p+.004*vec2(N(p,vec2(60),1),N(p,vec2(60),2)); V v=vor(o,vec2(58),1.,3), w=vor(o+.31,vec2(116),1.,4); float s=N(p,vec2(520),5), B=F(p,vec2(4),4,6), big=step(.35,v.r.y), gap=bump(mix(w.e,v.e,big),.01,.10); vec3 q=mix(w.r,v.r,big);
+    a=mix(c0,c2,q.x*.8); a=mix(a,c3,step(.90,q.y)*.8); a=mix(a,c1,step(.80,q.z)*.7); a*=(1.+.22*s+.15*B)*(1.-.75*gap); h=(q.x-.5)*.0012-gap*.0022+s*.0002; r=.95; k=k_soak;` },
+  // window glass (c0 is its tint) and insect screen (k is where a wire is). See-through: surfaceMaterial below
+  glass: { tile: 1, c: ['#7f918d'], k: { wavy: .25 }, gl: `a=c0; h=k_wavy*F(p,vec2(3),3,1)*.0016; r=.035; k=0.;` },
+  mesh: { tile: .0282, c: ['#2c2f30'], k: { wire: .22 }, gl: `vec2 g=abs(fract(p*20.)-.5)*2.; float x=smoothstep(1.-k_wire-.06,1.-k_wire+.06,g.x), y=smoothstep(1.-k_wire-.06,1.-k_wire+.06,g.y); a=c0; h=max(x,y)*.0002; r=.6; k=max(x,y);` },
 };
 
 /* Drawings for painted and patterned surfaces. Red, green and blue are not colours here but masks:
@@ -184,7 +201,7 @@ function Baker(renderer) {
         fragmentShader: `uniform float uT; uniform int uPass; uniform sampler2D uPat; varying vec2 vP; uniform vec3 c0,c1,c2,c3,c4,c5; ${K.length ? 'uniform float ' + K.map(n => 'k_' + n).join(',') + ';' : ''}\n${NOISE}
         void main(){ vec2 p=vP, x=vP*uT; vec3 a=c0; float h=0., r=.8, k=.5; ${R.gl}
           if(uPass==0) gl_FragColor=vec4(sqrt(clamp(a,0.,1.)),clamp(k,0.,1.)); else { float q=clamp((h+.008)/.016,0.,1.)*65535., hi=floor(q/256.); gl_FragColor=vec4(hi/255.,(q-hi*256.)/255.,clamp(r,.03,1.),1.); } }` });
-      const u = sh.uniforms; u.uT.value = tile; R.c.forEach((c, i) => u['c' + i].value.copy(lin(spec.c?.[i] || c))); K.forEach(n => u['k_' + n].value = spec.k?.[n] ?? R.k[n]);
+      const u = sh.uniforms; u.uT.value = tile; R.c.forEach((c, i) => u['c' + i].value.copy(lin(spec.c?.[i] || c || spec.c?.[0] || R.c[0]))); K.forEach(n => u['k_' + n].value = spec.k?.[n] ?? R.k[n]);
       if (spec.pat) u.uPat.value = drawings[spec.pat] ??= (() => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 1024; g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024); PATTERN[spec.pat](g, 1024); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; })();
       const A = target(px, true), Hm = target(px, false), Nm = target(px, true);
       u.uPass.value = 0; run(sh, A); u.uPass.value = 1; run(sh, Hm); shade.uniforms.tH.value = Hm.texture; shade.uniforms.uM.value = tile / px; shade.uniforms.uPx.value = px; run(shade, Nm); Hm.dispose();
@@ -198,25 +215,25 @@ function Baker(renderer) {
 /* The standard three.js material, taught four things: our two textures, baked shade (aVis), large soft colour changes, and rain. */
 const WEATHER = { uWet: { value: 0 }, uTime: { value: 0 }, uFar: { value: new THREE.Vector3() } };
 function surfaceMaterial(A, N, tile, spec, metal) {
-  const m = new THREE.MeshStandardMaterial({ vertexColors: true, side: spec.thin ? THREE.DoubleSide : THREE.FrontSide });
-  const U = { tA: { value: A }, tN: { value: N }, uTile: { value: tile }, uBump: { value: spec.bump ?? 1 }, uMetal: { value: metal ? 1 : 0 }, uMacro: { value: spec.macro ?? .16 }, uFilm: { value: spec.film ?? 1 }, ...WEATHER };
+  const see = { glass: .42, mesh: 2 }[spec.s] || 0, m = new THREE.MeshStandardMaterial({ vertexColors: true, side: spec.thin || see ? THREE.DoubleSide : THREE.FrontSide, transparent: !!see, depthWrite: !see });
+  const U = { tA: { value: A }, tN: { value: N }, uTile: { value: tile }, uBump: { value: spec.bump ?? 1 }, uMetal: { value: metal ? 1 : 0 }, uMacro: { value: spec.macro ?? .16 }, uFilm: { value: spec.film ?? 1 }, uSee: { value: see }, ...WEATHER };
   m.onBeforeCompile = patch(U); m.customProgramCacheKey = () => 'surface'; return m;
 }
 const patch = U => s => {
   Object.assign(s.uniforms, U);
   s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aVis; varying vec2 vVis, vM; varying vec3 vW;').replace('#include <fog_vertex>', '#include <fog_vertex>\nvVis=aVis; vM=uv; vW=(modelMatrix*vec4(transformed,1.)).xyz;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-    uniform sampler2D tA,tN; uniform float uTile,uBump,uMetal,uMacro,uFilm,uWet,uTime; uniform vec3 uFar; varying vec2 vVis,vM; varying vec3 vW; float gAO=1.;
+    uniform sampler2D tA,tN; uniform float uTile,uBump,uMetal,uMacro,uFilm,uSee,uWet,uTime; uniform vec3 uFar; varying vec2 vVis,vM; varying vec3 vW; float gAO=1.;
     float hh(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
     float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+1.),f.x),f.y); }
     vec2 drops(vec2 p){ vec2 s=vec2(0.); for(int i=0;i<3;i++){ vec2 q=p*(9.+3.*float(i))+float(i)*17.3,g=floor(q); float T=uTime*1.3+hh(g)*9.; vec2 c=vec2(hh(g+floor(T)*.71+1.7),hh(g-floor(T)*.53+4.1))*.5+.25,r=q-g-c; float d=length(r),t=fract(T); s+=r/(d+.001)*sin(46.*(d-t*.5))*smoothstep(.09,0.,abs(d-t*.5))*(1.-t); } return s; }`)
     .replace('#include <lights_physical_pars_fragment>', THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color * clamp( dotNL + 2. * gAO * gAO - 1., 0., 1. );'))
-    .replace('#include <fog_fragment>', '').replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb=mix(gl_FragColor.rgb,uFar,smoothstep(fogNear,fogFar,vFogDepth));')   // haze belongs in the scene, before the camera curve
+    .replace('#include <fog_fragment>', '').replace('#include <opaque_fragment>', 'if(uSee>0.&&uSee<1.){ vec3 sp=reflectedLight.directSpecular+reflectedLight.indirectSpecular; diffuseColor.a=clamp(uSee+max(sp.r,max(sp.g,sp.b))*.8,0.,1.); }\n#include <opaque_fragment>\ngl_FragColor.rgb=mix(gl_FragColor.rgb,uFar,smoothstep(fogNear,fogFar,vFogDepth));')   // haze belongs in the scene, before the camera curve
     .replace('#include <map_fragment>', `vec2 uvm=vM/uTile; vec4 tx=texture2D(tA,uvm), nx=texture2D(tN,uvm); vec3 alb=tx.rgb*tx.rgb; float soak=tx.a*(1.-uMetal), met=tx.a*uMetal, ruf=nx.b, film=0.; gAO=nx.a;
       vec3 wN=inverseTransformDirection(normalize(vNormal)*(gl_FrontFacing?1.:-1.),viewMatrix); float mac=vn(vW.xz*2.3+vW.y*1.9)*.6+vn(vW.zx*7.+vW.y*6.1)*.4; alb*=1.+uMacro*(mac-.5);
       if(uWet>0.){ float up=smoothstep(.6,.97,wN.y), wet=uWet*smoothstep(.03,.30,vVis.y)*mix(.75+.5*vn(vec2(vW.x*9.+vW.z*9.,vW.y*.7)),1.,up); wet=min(wet,1.); film=wet*up*uFilm*smoothstep(.66-.24*uFilm,.86-.2*uFilm,vn(vW.xz*3.3)*.8+.25*(1.-gAO)+.12*(1.-soak)+.08);
         alb*=mix(1.,mix(.94,.52,soak),wet); ruf=mix(ruf,mix(.10,.40,soak),wet*.9); ruf=mix(ruf,.05,film); met*=1.-.3*film; gAO=mix(gAO,1.,film*.8); }
-      diffuseColor.rgb*=alb;`)
+      diffuseColor.rgb*=alb; if(uSee>1.) diffuseColor.a=tx.a;`)
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=ruf;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=met;')
     .replace('#include <normal_fragment_maps>', `{ vec3 q0=dFdx(-vViewPosition), q1=dFdy(-vViewPosition); vec2 s0=dFdx(vM), s1=dFdy(vM); vec3 a1=cross(q1,normal), a0=cross(normal,q0), T=a1*s0.x+a0*s1.x, B=a1*s0.y+a0*s1.y; float dt=max(dot(T,T),dot(B,B)), sc=dt==0.?0.:faceDirection*inversesqrt(dt); vec2 n2=(nx.xy*2.-1.)*uBump*(1.-.85*film);
       normal=normalize(T*(n2.x*sc)+B*(n2.y*sc)+normal*sqrt(max(.05,1.-dot(n2,n2)))); if(film>.01){ vec2 d=drops(vW.xz)*.10*film; normal=normalize(normal+(viewMatrix*vec4(d.x,0.,d.y,0.)).xyz); } }`)

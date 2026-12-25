@@ -249,7 +249,7 @@ const MATERIALS = [
     joins: [['Lime and brick-dust mortar, lime plaster, deodar jharokas', 'm', ['nanak', 'saidpur']], ['A modern concrete frame behind it, with the small brick as a skin', 'a']],
     avoid: [['Cement pointing: it is harder than the brick and drives damp further up the wall', 'm', 'saltguide']],
     check: true,
-    look: { build: 'brickwall', unit: [170, 125, 30], joint: 13, bond: 'english', rake: 5, v: .16, hue: .06, worn: { r: .005, wob: .002, chip: .004 }, surf: { unit: { s: 'brick', c: ['#96452f', '#74321f', '#b2664a'], k: { fold: .1, pit: .5 } }, joint: { s: 'mortar', c: ['#d8c9ae', '#bba98b', '#e6dcc8'] } } },
+    look: { build: 'brickwall', unit: [170, 125, 30], joint: 13, bond: 'loose', rake: 5, v: .16, hue: .06, worn: { r: .005, wob: .002, chip: .004 }, surf: { unit: { s: 'brick', c: ['#96452f', '#74321f', '#b2664a'], k: { fold: .1, pit: .5 } }, joint: { s: 'mortar', c: ['#d8c9ae', '#bba98b', '#e6dcc8'] } } },
   },
   {
     id: 'potohar-stone', name: 'Potohar sandstone', local: [['پتھر', 'patthar', 'Urdu', 'rekhta:patthar']],
@@ -579,7 +579,7 @@ const MATERIALS = [
     get: ['yes', 'Yes.', 'm', 'mrsw'],
     joins: [['A block or brick wall in a concrete frame', 'a'], ['Grey concrete edges, dark window frames, plants', 'a']],
     avoid: [['Glue alone on tall walls: use metal ties', 'a'], ['Acid washing: it burns the joints', 'a']],
-    look: { build: 'brickwall', unit: [229, 57, 57], joint: 8, bond: 'stretcher', rake: 7, v: .07, hue: .03, worn: { r: .0018, wob: .0006, chip: .0008 }, back: { unit: [300, 150, 200] }, surf: { unit: { s: 'brick', c: ['#a94e35', '#883b26', '#bd674d'], k: { fold: 0, pit: .15 } }, joint: { s: 'mortar', c: ['#7f7a72', '#676259', '#948f86'] }, back: { s: 'concrete', c: ['#9a9890', '#7d7b74', '#b4b1a8'], k: { hole: 1, grit: .7 } } } },
+    look: { build: 'brickwall', unit: [229, 57, 57], joint: 8, bond: 'stretcher', rake: 7, v: .07, hue: .03, worn: { r: .0018, wob: .0006, chip: .0008 }, back: { unit: [300, 150, 200] }, surf: { unit: { s: 'brick', c: ['#a0543f', '#81432f', '#b26c55'], k: { fold: 0, pit: .15 } }, joint: { s: 'mortar', c: ['#7f7a72', '#676259', '#948f86'] }, back: { s: 'concrete', c: ['#9a9890', '#7d7b74', '#b4b1a8'], k: { hole: 1, grit: .7 } } } },
   },
   {
     id: 'gi-roof', name: 'Corrugated iron roof', local: [['', 'GI sheet', 'Punjab rate book', 'mrs']],
@@ -963,7 +963,7 @@ const MATERIALS = [
     get: ['yes', 'Yes, the materials. Masons who slake and burnish lime are rare.', 'e', 'mrs'],
     joins: [['Old small brick, mud brick, salty walls', 'm', ['handbook', 'saltguide']], ['Limewash as the last coat', 'm', 'handbook']],
     avoid: [['Cement in the mix or under it', 'e', 'saltguide'], ['Plastic paint on top: it seals the wall', 'a']],
-    look: { build: 'brickwall', unit: [170, 125, 30], joint: 13, bond: 'english', rake: 4, v: .16, hue: .06, worn: { r: .005, wob: .002, chip: .004 }, coats: [{ t: 16, R: 24, wave: 2, hi: .97, lo: .05, at: .6, soft: .7 }, { t: 3, R: 26, wave: 1, hi: .95, lo: .04, at: .2, soft: .75, rough: .05 }], surf: { unit: { s: 'brick', c: ['#96452f', '#74321f', '#b2664a'], k: { fold: .1, pit: .5 } }, joint: { s: 'mortar', c: ['#d8c9ae', '#bba98b', '#e6dcc8'] }, coat0: { s: 'plaster', c: ['#c99d83', '#b18369', '#d9b49d'], k: { sand: .9, trowel: .6, crack: .2 } }, coat1: { s: 'plaster', c: ['#eadfca', '#d6c8ad', '#f3ebdb'], k: { trowel: .9, stain: .35, gloss: .25, crack: .1 } } } },
+    look: { build: 'brickwall', unit: [170, 125, 30], joint: 13, bond: 'loose', rake: 4, v: .16, hue: .06, worn: { r: .005, wob: .002, chip: .004 }, coats: [{ t: 16, R: 24, wave: 2, hi: .97, lo: .05, at: .6, soft: .7 }, { t: 3, R: 26, wave: 1, hi: .95, lo: .04, at: .2, soft: .75, rough: .05 }], surf: { unit: { s: 'brick', c: ['#96452f', '#74321f', '#b2664a'], k: { fold: .1, pit: .5 } }, joint: { s: 'mortar', c: ['#d8c9ae', '#bba98b', '#e6dcc8'] }, coat0: { s: 'plaster', c: ['#c99d83', '#b18369', '#d9b49d'], k: { sand: .9, trowel: .6, crack: .2 } }, coat1: { s: 'plaster', c: ['#eadfca', '#d6c8ad', '#f3ebdb'], k: { trowel: .9, stain: .35, gloss: .25, crack: .1 } } } },
   },
   {
     id: 'naqqashi-ceiling', name: 'Painted wooden ceiling (naqqashi)', local: [['نقاشی', 'naqqashi', 'Urdu', 'rekhta:naqqaashii']],
@@ -1370,7 +1370,7 @@ const MATERIALS = [
     joins: [['Reinforced footing, bond beam and roof slab, all tied together', 'e', 'ems'], ['Outside insulation, brick or plaster skin', 'a']],
     avoid: [['Bars in empty cells: without grout they do nothing', 'a'], ['Weak blocks that break when dropped', 'a']],
     check: true,
-    look: { build: 'brickwall', unit: [390, 190, 190], joint: 10, bond: 'stretcher', rake: 3, v: .05, hue: .012, worn: { r: .003, wob: .0008, chip: .002, wf: 9 }, hollow: { n: 2, wall: 34 }, bars: 1, surf: { unit: { s: 'concrete', c: ['#a5a39c', '#89877f', '#bdbab2'], k: { hole: .8, grit: .7, stain: .1 } }, joint: { s: 'mortar', c: ['#97948c', '#7c7972', '#ada9a0'] }, grout: { s: 'concrete', c: ['#7f7c75', '#66635d', '#98958d'], k: { grit: .8 } }, bar: { s: 'metal', c: ['#6d4c39'], k: { rust: .8, dull: .9 } } } },
+    look: { build: 'brickwall', unit: [390, 190, 190], joint: 10, bond: 'stretcher', rake: 3, v: .05, hue: .012, worn: { r: .003, wob: .0008, chip: .002, wf: 9 }, hollow: { n: 2, wall: 34 }, bars: 1, h: 1.42, surf: { unit: { s: 'concrete', c: ['#a5a39c', '#89877f', '#bdbab2'], k: { hole: .8, grit: .7, stain: .1 } }, joint: { s: 'mortar', c: ['#97948c', '#7c7972', '#ada9a0'] }, grout: { s: 'concrete', c: ['#7f7c75', '#66635d', '#98958d'], k: { grit: .8 } }, bar: { s: 'metal', c: ['#6d4c39'], k: { rust: .8, dull: .9 } } } },
   },
   {
     id: 'drywall', name: 'Gypsum wallboard (drywall)', local: [],
@@ -1826,7 +1826,7 @@ const MATERIALS = [
     get: ['substitute', 'Over-burnt kiln bricks (khingar), sorted by colour, or good gutka.', 'a'],
     joins: [['Dark mortar, steel windows, slate', 'a'], ['The splash zone at the foot of a wall', 'a']],
     avoid: [['Soft lime plaster on top: it will not hold', 'a'], ['A west wall without an air gap', 'a']],
-    look: { build: 'brickwall', unit: [240, 115, 52], joint: 11, bond: 'flemish', rake: 3, v: .3, hue: .07, tilt: .006, worn: { r: .003, wob: .0025, chip: .002, wf: 9 }, surf: { unit: { s: 'brick', c: ['#5e3a33', '#352a2c', '#86513f'], k: { fold: .25, pit: .35, gloss: .7, burn: 1 } }, joint: { s: 'mortar', c: ['#77736b', '#5e5a53', '#8d8980'] } } },
+    look: { build: 'brickwall', unit: [240, 115, 52], joint: 11, bond: 'flemish', rake: 3, v: .3, hue: .07, tilt: .006, worn: { r: .003, wob: .0025, chip: .002, wf: 9 }, surf: { unit: { s: 'brick', c: ['#5e3a33', '#352a2c', '#86513f'], k: { fold: .25, pit: .35, gloss: .7 } }, joint: { s: 'mortar', c: ['#77736b', '#5e5a53', '#8d8980'] } } },
   },
   {
     id: 'aac', name: 'Aerated concrete block (Ytong)', local: [],
@@ -1877,7 +1877,7 @@ const MATERIALS = [
     get: ['order', 'Import only. For the roof, foam board is the local answer.', 'e', 'mrs'],
     joins: [['Brick, clay block or timber behind it, lime plaster or nothing in front', 'a'], ['Rooms that echo', 'a']],
     avoid: [['Behind a dark metal skin without air', 'a'], ['Near a chimney', 'a']],
-    look: { build: 'brickwall', unit: [1000, 90, 500], joint: 1.5, bond: 'stretcher', rake: 0, v: .1, hue: .015, worn: { r: .003, wob: .0004, chip: .004, wf: 30 }, back: { unit: [240, 115, 115] }, surf: { unit: { s: 'cork' }, joint: { s: 'plain', c: ['#1f1610'], k: { rough: .95 } }, back: { s: 'brick', c: ['#b4694c', '#8f4b33', '#cb8a69'], k: { fold: 0, pit: .3 } } } },
+    look: { build: 'brickwall', unit: [1000, 90, 500], joint: 1.5, bond: 'stretcher', rake: 0, v: .1, hue: .015, worn: { r: .003, wob: .0004, chip: .004, wf: 30 }, back: { unit: [240, 115, 115] }, end: .3, len: 2.05, ret: 1.05, surf: { unit: { s: 'cork' }, joint: { s: 'plain', c: ['#1f1610'], k: { rough: .95 } }, backJoint: { s: 'mortar' }, back: { s: 'brick', c: ['#b4694c', '#8f4b33', '#cb8a69'], k: { fold: 0, pit: .3 } } } },
   },
   {
     id: 'catalan-vault', name: 'Catalan tile vault', local: [['volta catalana', '', 'Catalan', 'guastavino']],

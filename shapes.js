@@ -96,6 +96,11 @@ function Kit(seed) {
 }
 
 /* ---- parts used by several materials ---- */
+// A concrete block with its cores open, standing on y = 0. n cores, wall = shell thickness (mm)
+function hollow(l, h, d, { n, wall }) { const w = wall / 1000, c = (l - (n + 1) * w * .9) / n, s = outline([[-l / 2, -d / 2], [l / 2, -d / 2], [l / 2, d / 2], [-l / 2, d / 2]]), e = .014; for (let i = 0; i < n; i++) { const a = -l / 2 + w * .9 + i * (c + w * .9), b = a + c, y = d / 2 - w; s.holes.push(new THREE.Path([[a + e, -y], [b - e, -y], [b, -y + e], [b, y - e], [b - e, y], [a + e, y], [a, y - e], [a, -y + e]].reverse().map(q => new THREE.Vector2(...q)))); } const g = cutout(s, h, .0022), f = a => { for (let i = 0; i < a.length; i += 3) { const v = a[i + 1]; a[i + 1] = a[i + 2]; a[i + 2] = -v; } }; f(g.p); f(g.n); return g; }
+// A round timber through a line of points, its two cut ends in slot + 'End'
+function pole(k, slot, pts, r, o = {}) { const c = o.c || k.tint(.12, .04), R = typeof r === 'function' ? r : () => r; k.add(slot, tube(pts, r, o.sides || (DETAIL > .7 ? 14 : 8), false), 0, 0, 0, { c }); for (const [a, b, q] of [[0, 1, R(0)], [pts.length - 1, pts.length - 2, R(1)]]) { const n = new THREE.Vector3(...pts[a]).sub(new THREE.Vector3(...pts[b])).normalize(), s = { p: [0, 0, 0], n: [0, 0, 1], u: [.2, -.01], i: [] }; for (let i = 0; i < 16; i++) { const A = i / 16 * Math.PI * 2, x = Math.cos(A) * q, y = Math.sin(A) * q; s.p.push(x, y, 0); s.n.push(0, 0, 1); s.u.push(.2 + x, y - .01); s.i.push(0, i + 1, (i + 1) % 16 + 1); } k.add(slot + 'End', s, ...pts[a], { rx: -Math.asin(n.y), ry: Math.atan2(n.x, n.z), c, flat: 1 }); } return k; }
+
 // Bricks laid course by course round a corner. The corner is at x = 0, z = 0: the long side runs west, the short side north.
 // o: L W H brick, j joint, bond, len, ret, h, rake (joint depth), end = how far the broken end steps back (0..1), unit = box options
 function brickwork(k, o) {
@@ -106,14 +111,17 @@ function brickwork(k, o) {
     const X = main ? -(s + l / 2) : -(dep + d / 2), Z = main ? -(dep + d / 2) : -(s + l / 2), sw = main ? l : d, sd = main ? d : l, t = k.tint(v, hue), g = 1 - dirt * smooth(.5, 0, y) * k.rand();
     // only the faces that can be seen: outside, inside, the corner, and everything near the broken end
     const last = s + l + L + j > lim || c === n - 1, over = s + l + L > limit(main, c + 1) || c === n - 1, faces = (dep < .001 ? main ? 'Z' : 'X' : '') + (dep + d > T - .001 || last ? main ? 'z' : 'x' : '') + (s < .001 || (main && s < T + .03) ? main ? 'X' : 'Z' : '') + (last ? main ? 'x' : 'z' : '') + (over ? 'Y' : '');
-    if (faces) k.add(slot, rbox(sw, H, sd, { seed: k.rand() * 9 | 0, ...unit, faces }), X, y + H / 2, Z, { rx: (k.rand() - .5) * tilt, ry: (k.rand() - .5) * tilt, rz: (k.rand() - .5) * tilt, c: t.map(x => x * g) });
+    if (faces && o.hollow && over) { k.add(slot, hollow(l, H, d, o.hollow), X, y, Z, { ry: main ? 0 : Math.PI / 2, rx: 0, c: t.map(x => x * g) }); o.onTop?.(X, y + H, Z, main, c); }
+    else if (faces) k.add(slot, rbox(sw, H, sd, { seed: k.rand() * 9 | 0, ...unit, faces }), X, y + H / 2, Z, { rx: (k.rand() - .5) * tilt, ry: (k.rand() - .5) * tilt, rz: (k.rand() - .5) * tilt, c: t.map(x => x * g) });
+    if (o.hollow) for (const q of [last ? 0 : s + l + j / 2, s > .01 && s < T + .03 ? s - j / 2 : 0]) if (q) k.box(joint, main ? j + .002 : d - 2 * rake, H, main ? d - 2 * rake : j + .002, main ? -q : X, y + H / 2, main ? Z : -q, { r: .0004 });
     end1 = Math.max(end1, s + l);
   };
   // the mortar: one long bed for every course, set back from the face, that the bricks stand out of
-  const bed = (main, c) => { if (!joint || !end1) return; const a = main ? rake : T / 2, D = T - 2 * rake, l = end1 - a - .012, h1 = H + j + .002, f = { r: .0006, wob: .0009, wf: 26, len: .10, seed: c % 5, faces: main ? 'xXYyzZ' : 'xXYyz' }; k.add(joint, main ? rbox(l, h1, D, f) : rbox(D, h1, l, f), main ? -(a + l / 2) : -T / 2, y0 + c * (H + j) - j - .0045 + h1 / 2, main ? -T / 2 : -(a + l / 2), { c: k.tint(.05, .02) }); end1 = 0; };
+  const bed = (main, c) => { if (!joint || !end1) return; if (o.hollow) { const a = main ? rake : W, l = end1 - a, sh = o.hollow.wall / 1000; if (c) for (const q of [rake + sh / 2, T - rake - sh / 2]) k.box(joint, main ? l : sh, j + .002, main ? sh : l, main ? -(a + l / 2) : -q, y0 + c * (H + j) - j / 2, main ? -q : -(a + l / 2), { r: .0004 }); end1 = 0; return; } const a = main ? rake : T / 2, D = T - 2 * rake, l = end1 - a - .012, h1 = H + j + .002, f = { r: .0006, wob: .0009, wf: 26, len: .10, seed: c % 5, faces: main ? 'xXYyzZ' : 'xXYyz' }; k.add(joint, main ? rbox(l, h1, D, f) : rbox(D, h1, l, f), main ? -(a + l / 2) : -T / 2, y0 + c * (H + j) - j - .0045 + h1 / 2, main ? -T / 2 : -(a + l / 2), { c: k.tint(.05, .02) }); end1 = 0; };
   const row = (main, c) => {
     const lead = main === (c % 2 === 0), lim = main ? len : ret; let s = 0;
     if (bond === 'stretcher') { for (s = lead ? 0 : W + j; s < lim; s += L + j) lay(main, c, s, L, 0, W); return; }
+    if (bond === 'loose') { for (s = 0; s < lim;) { const l = s < .01 ? (lead ? L : W) : k.rand() < .62 ? L : W, w = l === L ? W : L; lay(main, c, s, l, 0, w); if (w + j + .04 < T && s > 0) lay(main, c, s, l, w + j, T - w - j); s += l + j * (.8 + .5 * k.rand()); } return; }   // old walls: long and short as they came to hand
     if (lead && bond === 'english') { for (s = 0; s < lim; s += L + j) { lay(main, c, s, L, 0, W); if (s > 0) lay(main, c, s, L, W + j, L - W - j); } return; }
     if (!lead) { lay(main, c, W + j, q, 0, L); s = W + q + 2 * j; }
     if (bond === 'english') for (; s < lim; s += W + j) lay(main, c, s, W, 0, L);
@@ -123,8 +131,8 @@ function brickwork(k, o) {
 }
 // A coat of plaster round the same corner. top(a) = height of its torn edge; a < 0 on the long side, a > 0 on the short side
 function coat(k, slot, o) {
-  const { t, len, ret = .55, R = .03, top, base = 0, off = 0, wave = .002, wf = 3, step = DETAIL > .7 ? .012 : .025, rows = DETAIL > .7 ? 34 : 14, c } = o, seed = k.rand() * 50, arc = R * Math.PI / 2, a0 = -len, a1 = ret + arc, na = Math.ceil((a1 - a0) / step);
-  const pt = (a, d) => { if (a <= 0) return [a - R, d + R - R, 0, 1]; if (a < arc) { const A = a / arc * Math.PI / 2; return [-R + Math.sin(A) * (R + d), -R + Math.cos(A) * (R + d), Math.sin(A), Math.cos(A)]; } return [d, -R - (a - arc), 1, 0]; };
+  const { t, len, ret = .55, top, base = 0, off = 0, wave = .002, wf = 3, step = DETAIL > .7 ? .012 : .025, rows = DETAIL > .7 ? 34 : 14, c } = o, seed = k.rand() * 50, R = Math.min(o.R || .03, (t + off) * (t + off < .006 ? 1.3 : 2.2)), arc = R * Math.PI / 2, a0 = -len, a1 = ret + arc, na = Math.ceil((a1 - a0) / step);
+  const pt = (a, d) => { if (a <= 0) return [a - R, d + R - R, 0, 1]; if (a < arc) { const A = a / arc * Math.PI / 2, q = R + d + .002 * Math.sin(2 * A); return [-R + Math.sin(A) * q, -R + Math.cos(A) * q, Math.sin(A), Math.cos(A)]; } return [d, -R - (a - arc), 1, 0]; };
   const f = (u, v) => { const a = mix(a0, a1, u), T = Math.max(0, top(a > arc ? a - arc + R : a > 0 ? 0 : a - R)), body = Math.min(1, v / .94), y = T * body, th = off + (v > .94 ? t * (1 - (v - .94) / .06 * 1.02) : t + wave * fbm3(a * wf + seed, y * wf, 3)); const q = pt(a, th); return [q[0], base + y + (v > .94 ? (noise3(a * 60, seed, v * 9)) * .002 : 0), q[1]]; };
   k.add(slot, sheet(f, na, rows, (u, v) => [mix(a0, a1, u), top(mix(a0, a1, u)) * Math.min(1, v / .94) + Math.max(0, v - .94) * .2]), 0, 0, 0, { c });
 }
@@ -156,12 +164,17 @@ const BUILD = {
     const [l, w, h] = L.unit.map(v => v / 1000), j = L.joint / 1000, u = { r: .004, wob: .0022, chip: .003, wf: 13, len: .035, ...L.worn };
     if (mode === 'sample') {
       const y = h / 2, one = (x, yy, z, ry, o) => k.add('unit', rbox(l, h, w, { ...u, seed: k.rand() * 9 | 0, len: .02 }), x, yy, z, { ry, c: k.tint(L.v ?? .1, .04), ...o });
+      if (L.hollow) { k.add('unit', hollow(l, h, w, L.hollow), .02, 0, -.04, { ry: .30, c: k.tint(.05, .02) }); return { r: .33, y: .09, el: 30 }; }
       one(-.02, y, .10, .32); one(-l * .62, y, -.12, .02); one(l * .42, y, -.12, -.03); if (L.frog) { const [a, b, d] = L.frog.map(v => v / 1000), s = rbox(l, h, w, { ...u, seed: 4, len: .009 }); k.add('unit', bend(s, (x, Y, z) => [x, Y > h * .4 ? Y - d * smooth(a / 2 + .006, a / 2 - .008, Math.abs(x)) * smooth(b / 2 + .006, b / 2 - .006, Math.abs(z)) : Y, z]), -l * .1, h * 1.5 + .001, -.125, { ry: .05, c: k.tint(.08, .04) }); } else one(-l * .1, h * 1.5 + .001, -.125, .05); if (L.coats) { const c = L.coats[0], a = .26; k.box('coat0', a, .02, a * .8, .30, .01, .11, { r: .006, wob: .003, wf: 9, len: .02, ry: -.2 }); }
       return { r: .30, y: .07 };
     }
-    const H = 2.02, len = 1.95, ret = .8; brickwork(k, { L: l, W: w, H: h, j, bond: L.bond, len, ret, h: H, unit: { ...u, len: .10 }, rake: (L.rake ?? 4) / 1000, end: L.coats ? .22 : .5, v: L.v ?? .12, hue: L.hue ?? .05, T: L.bond === 'stretcher' ? w : l, tilt: L.tilt ?? .006, dirt: .25 });
+    const H = L.h ?? 2.02, len = L.len ?? 1.95, ret = L.ret ?? .8, T = L.bond === 'stretcher' ? w : l, wall = { j, bond: L.bond, len, ret, h: H, tilt: L.tilt ?? .006, dirt: .25 };
+    const bar = (x, y, z) => { if (y < H * .72 && k.rand() < .5) return; for (const [s, r] of [[.0975, .34], [-.0975, 0]]) if (r) { k.box('grout', .13, .03, .115, x + s, y - .022, z, { r: .006, wob: .003, wf: 30, len: .03 }); k.add('bar', tube([[0, -.1, 0], [.004, .2, .002], [0, r + k.between(-.03, .03), 0]], .0065, 8), x + s, y, z); } };
+    brickwork(k, { ...wall, L: l, W: w, H: h, unit: { ...u, len: .10 }, rake: Math.max(2.5, L.rake ?? 4) / 1000, end: L.end ?? (L.back ? .72 : L.coats ? .22 : .5), v: L.v ?? .12, hue: L.hue ?? .05, T, hollow: L.hollow, onTop: L.bars && ((x, y, z, main) => { if (main) bar(x, y, z); }) });
+    if (L.back) { const [bl, bw, bh] = L.back.unit.map(v => v / 1000), g = w + .012; k.within({ x: -g, z: -g }, () => brickwork(k, { ...wall, L: bl, W: bw, H: bh, j: .012, bond: 'stretcher', len: len - .1, ret: ret - .06, unit: { r: .003, wob: .0012, chip: .002, wf: 11, len: .1 }, rake: .003, end: .2, v: .08, hue: .02, T: bw, slot: 'back', joint: L.surf.backJoint ? 'backJoint' : 'joint' })); }
+    if (L.vigas) for (const x of [-.40, -.88, -1.36]) { const y = H - .30 + k.between(-.01, .01), r = k.between(.050, .060); pole(k, 'pole', [[x, y + .02, -.3], [x + .004, y + .008, 0], [x - .003, y, .20], [x + .002, y - .010, .36 + k.between(-.03, .03)]], q => r * (1 + .05 * noise3(q * 5, x * 9, 1))); }
     (L.coats || []).forEach((c, i) => coat(k, 'coat' + i, { t: c.t / 1000, off: L.coats.slice(0, i).reduce((s, q) => s + q.t / 1000, 0), len, ret, R: (c.R || 20) / 1000, wave: (c.wave || 1) / 1000, wf: c.wf || 3, top: torn(H * (c.hi ?? .97 - i * .04), H * (c.lo ?? .05), c.at ?? .75 - i * .22, c.soft ?? .75, 3 + i * 7, c.rough ?? .06) }));
-    return { r: 1.35, y: .95, x: -.55 };
+    return { r: L.h ? 1.12 : 1.35, y: L.h ? .74 : .95, x: -.55, el: L.bars ? 20 : undefined };
   },
 
   // Wooden shingles on boards, with a painted corner post
