@@ -39,10 +39,45 @@ A dream house designed in 3D, in two stages.
 
 ## Check of `duet-work` (in progress on `verify-duet`)
 
-- Seen in a real browser: all 79 materials open in both views, one page error (the insect mesh was invisible; fixed).
-- Eleven builders replaced with better versions (floor, topping, rubble, laced, cutbrick, footing, rammed, jaliwall, steps, vault, tilepanel) and the six tile drawings are back in full colour.
+**Savepoint, 25 Dec 2026.** Everything is committed. Work stopped in step B1 below.
+
+### Finished
+- Every change read, every fact and link of the new text checked, the page used at laptop, phone and sideways phone size.
+- Page: all 79 materials open in both views; filters, search, facts, compare, tray, lights and low detail work. Fixed: the insect mesh was invisible, the list was hidden on a sideways phone, Compare dropped a piece without saying so, one label was cut off.
 - Rust: a setting of 0.15 painted 28% of the metal, 0.3 painted 52%. Now the setting is the real share.
-- `dev/checkall.js` is much stricter: it also finds floating parts, faces that point backwards (invisible in the room), parts under the table and pieces cut off by the camera. Run `await checkAll()` in `dev/sheet.html`. First run: 133 problems, now being fixed.
+- Eleven builders replaced with better versions (floor, topping, rubble, laced, cutbrick, footing, rammed, jaliwall, steps, vault, tilepanel), the six tile drawings back in full colour, the samples of all brick and block walls rebuilt.
+- `dev/checkall.js` now also finds floating parts, faces that point backwards (invisible in the room), parts under the table and pieces cut off by the camera. First run: 133 problems. Left in the finished builders: only the back of the `aac` wall (5.1%, limit 5%).
+
+### A. Next: one wall in one piece
+Walls with an opening are four boxes, so dark seams show at sill and lintel height (window, door, blind, brise). Add one helper in `shapes.js` that makes a wall with a square opening as a grid (a point about every 0.12 m, because the soft shade is stored per point) and use it in all four.
+
+### B. Faults still in the older builders
+1. **framewall**: corner boards do not meet; fibre-cement has no lap lines and orange wood flecks; falu-red sample has the grain across; stucco lath is a solid sheet instead of wire mesh.
+2. **pitched**: gi-roof sample hangs in the air and shows back faces; standing-seam rib looks like a loose pipe; slate and asphalt samples cut into each other.
+3. **window**: grille does not touch the frame; louvre-shutter has a gap above the louvres and black shapes in the glass; triple-window has a black area in the open sash and its sample does not show three panes; sash handle floats.
+4. **door**: rosettes and studs point backwards, so they are invisible; the ring floats; the sample sinks into the table.
+5. **blind**: the mat hangs from nothing.
+6. **beamroof**: tiron T-irons are upside down (the flat side must be at the bottom to carry the tiles); jack-arch has open 8 mm gaps; the reed sample floats.
+7. **ceiling**: grid hangs from nothing; naqqashi should use the six-colour drawing; tin relief is almost invisible; the camera shows mostly walls.
+8. **slabedge**: bars float; render board stands in front of the foam; foam and concrete cut into each other in the sample.
+9. **timberframe**: half-timber panels are broken (zigzag bricks, black slots); sample timbers sink and overlap; the back of dhajji shows back faces (16.9%).
+10. **porch**: the deck has nothing under it, the top is cut off by the camera, the sample needs a framed mesh.
+11. **thatch, chhappar, turf**: look like mattresses and a green plate. Use the `straw` surface, real courses and strands, grass blades.
+12. **fence** (sample end floats), **clt** (outer boards float), **brise** (blades stick out above the ledge).
+
+### C. Facts to correct in `materials.js`
+- Guastavino article is gone (404). Use `https://web.archive.org/web/20221211193336/https://www.structuremag.org/?p=2046` and say it is an archived copy. Daily Times: drop `/amp` from the link.
+- The Brighton paper (`shadepaper`) could not be opened; its "80 to 90%" came from a search summary. Remove it and use `sp41` (Part 2, Table 15, measured): plain glass 1.00, wire mesh outside 0.65, pale curtain inside 0.35, dark 0.40, glass 100% shaded 0.14, 75% shaded 0.34, 60% shaded 0.56. Touches `chik-blind` (heat, avoid), `louvre-shutter` heat, `triple-window` heat, `brise-soleil` values. Then 144 sources.
+- UNESCO 1884 says the tomb's inside was plastered; it does not say white or lime. Correct `laced-brick` (joins, looks), `multani-kashi` (joins) and `cut-brick` (looks: geometric and flower patterns).
+- Read only in part, keep and say so: the MIT thesis (blocked) and the termite study (abstract only).
+
+### D. Text in `STAGE1.md` to rewrite
+- Quotes and material names are right, but the advice clashes with our own data: no. 2 is called light and uses the heaviest roof (146 kg/m²), and puts lime plaster next to cement, which the data says to avoid; no. 3 puts bedrooms under a metal roof without our warning; no. 4 does not name its insulation; no. 5 is only a shade set; none names a foundation or damp course.
+- The questions leave out privacy, light, garden and the feeling when coming home.
+- `test.js` should then check that every quote is word for word in the facts and every named material can be bought.
+
+### E. Then
+All five lights and low detail by eye, light and dark theme, keyboard, copy button; 73 thumbnails; speed; `node test.js`, `node test.js links`, `await checkAll()`; rewrite this file. **Then stop** and wait for the owner's description.
 
 ## Done
 
