@@ -353,4 +353,37 @@ const BUILD = {
     if (L.surf.trim && !sample) { const tz = sk === 'falu' ? .045 : .03; k.beam('trim', .10, H, .022, -.05 + tz * 0 - .0, H / 2, tz + .011, { grain: 'y' }); k.beam('trim', .022, H, .10, tz + .011, H / 2, -.05 + .022, { grain: 'y' }); }
     return sample ? { r: .30, y: .17, x: -.2, el: 20 } : { r: 1.32, y: 1.0, x: -.6 };
   },
+
+  // A sloping roof on rafters over a white wall: corrugated iron on purlins, asphalt shingles or standing-seam metal on boards and felt,
+  // or slates hung on battens. The covering is cut back towards the ridge so the layers under it show
+  pitched(k, L, mode) {
+    const K = L.kind, tint = (v = .08, h = .03) => k.tint(v, h);
+    const corr = (w, l, seed) => { const wv = L.wave / 1000, dp = L.depth / 1000, th = .0011, n = Math.max(12, Math.round(w / wv * (DETAIL > .7 ? 10 : 6))), f = d => (a, b) => [(a - .5) * w, (b - .5) * l + .0015 * noise3(a * 3, b * 3, seed), dp / 2 * Math.cos((a - .5) * w / wv * Math.PI * 2) + d]; return [sheet(f(0), n, 3, (a, b) => [a * w, b * l]), sheet((a, b) => f(-th)(1 - a, b), n, 3, (a, b) => [a * w, b * l])]; };
+    const panel = (l, seed) => { const w = L.width / 1000, rib = L.rib / 1000, s = rbox(w - .03, l, .0007, { r: .0003, len: .05, grain: 'y', seed }); return bend(s, (x, y, z) => [x, y, z + .0015 * Math.max(0, 1 - Math.abs(x) / (w / 2 - .03)) * noise3(y * 4, seed, 1) + (Math.abs(x) > w / 2 - .06 ? .002 : 0)]); };
+    const rib = l => tube([[0, -l / 2, 0], [0, l / 2, 0]], .011, 10, true), slate = (w, l, seed) => { const s = rbox(w, l, L.unit[2] / 1000, { r: .0015, wob: .0012, chip: .0025, wf: 22, len: .03, seed }); return s; };
+    if (mode === 'sample') {
+      if (K === 'corrugated') { const [a, b] = corr(.42, .30, 1); k.add('unit', a, 0, .012, 0, { rx: -Math.PI / 2, ry: .25 }); k.add('raw', b, 0, .012, 0, { rx: -Math.PI / 2, ry: .25 }); const [c, d] = corr(.30, .22, 2); k.within({ y: .05, z: -.14, rx: -1.0, ry: -.2 }, () => { k.add('unit', c, 0, .1, 0, {}); k.add('raw', d, 0, .1, 0, {}); }); return { r: .33, y: .08 }; }
+      if (K === 'seam') { k.within({ y: .02, rx: -Math.PI / 2 + .25 }, () => { const w = L.width / 1000; for (const x of [-w / 2, w / 2]) { k.add('unit', panel(.34, x > 0 ? 2 : 1), x, 0, 0, { c: tint(.02) }); } k.add('unit', rib(.34), 0, 0, .014, {}); k.box('deck', w * 2 + .04, .36, .018, 0, 0, -.01, { grain: 'x' }); }); return { r: .36, y: .10 }; }
+      const [w, l] = L.unit.map(v => v / 1000), one = (x, z, ry, o = {}) => k.add('unit', K === 'slate' ? slate(w, l, k.rand() * 9 | 0) : rbox(Math.min(w * 3, 1.0) * (K === 'asphalt' ? .34 : 1), l, .004, { r: .0008, len: .05 }), x, (o.y || 0) + .003, z, { rx: -Math.PI / 2, ry, c: tint() });
+      one(-.12, .04, .2); one(.12, .06, -.15, { y: .006 }); one(.0, -.08, .05, { y: .012 }); if (K === 'asphalt') { const strip = rbox(.92, l, .0035, { r: .0006, len: .05 }); k.add('unit', strip, 0, .02, -.18, { rx: -Math.PI / 2 + .9, c: tint() }); }
+      return { r: .34, y: .08 };
+    }
+    const W = 1.95, S = 1.75, pitch = L.pitch * Math.PI / 180, y0 = 1.32, lim = (x, f) => S * (1 - f * smooth(-.1, W / 2, x));   // how far up the slope a layer reaches, less towards the east
+    k.within({ x: 0, y: y0, z: .62, rx: pitch - Math.PI / 2 }, () => {                                 // inside: x across, y up the slope, z out of the roof
+      for (let x = -W / 2 + .12; x < W / 2; x += .57) k.beam('timber', .05, S + .42, .15, x, S / 2 - .10, -.075, { grain: 'y', r: .004 });
+      if (K === 'corrugated') {                                                                            // purlins across the rafters, sheets screwed to them
+        for (let y = .05; y < S; y += .58) k.beam('timber', W + .1, .075, .05, 0, y, .025, { grain: 'x' });
+        const sw = .84, sl = 1.25, wv = L.wave / 1000, n = Math.ceil(W / (sw - wv)) + 1; for (let r = 0; r < 2; r++) for (let c = 0; c < n; c++) { const x = -W / 2 + c * (sw - wv) + sw / 2 - .05, y = r ? sl - .15 + sl / 2 : sl / 2 - .06; if (r && x > -.35) continue; if (x - sw / 2 > W / 2 - .05) continue; const [a, b] = corr(sw, sl, c + r * 7), z = .05 + L.depth / 2000 + .001 + r * .007 + c * .0016; k.add('unit', a, x, y, z, { rx: r ? .004 : 0 }); k.add('raw', b, x, y, z, {}); }
+      } else {
+        for (let y = .02; y < S + .1; y += .147) { const reach = W * (1 - .35 * smooth(.6, 1, y / S)); k.beam('deck', W + .02, .143, .018, 0, y + .07, -.009, { grain: 'x', c: tint(.12, .04) }); }
+        for (const [x0, x1, top] of [[-W / 2, .25, S * .97], [.25, W / 2, S * .70]]) k.box('felt', x1 - x0, top, .0012, (x0 + x1) / 2, top / 2, .0006, { r: .0003 });
+        if (K === 'seam') { const w = L.width / 1000, n = Math.ceil(W / w); for (let c = 0; c < n; c++) { const x = -W / 2 + c * w + w / 2; if (x + w / 2 > W / 2 + .01) break; const l = lim(x, .45); k.add('unit', panel(l, c), x, l / 2, .0018, { c: tint(.02) }); k.add('unit', rib(l), x - w / 2, l / 2, .012, {}); } }
+        if (K === 'asphalt') { const [tw, tl, tt] = L.unit.map(v => v / 1000), g = L.gauge / 1000; for (let r = 0, y = 0; y < S - tl * .4; r++, y += g) for (let x = -W / 2 - (r % 2) * tw / 2; x < W / 2; x += tw) { const xc = x + tw / 2; if (y + tl > lim(xc, .5) + .02) continue; const w = Math.min(tw - .006, W / 2 - x, x + tw > -W / 2 ? tw : 0); if (w < .03) continue; k.add('unit', rbox(w, tl, tt, { r: .0006, len: .05, seed: r % 9 }), Math.max(x, -W / 2) + w / 2, y + tl / 2, .0012 + tt / 2 + r * .0001, { rx: -.012, c: tint(.06, .02) }); } }
+        if (K === 'slate') { const [sw, sl, stt] = L.unit.map(v => v / 1000), g = L.gauge / 1000;
+          for (let y = .03; y < S; y += g) { if (y > lim(-W / 2, .6)) break; const reach = W; k.beam('batten', W, .05, .025, 0, y, .0012 + .0125, { grain: 'x' }); }
+          for (let r = 0, y = 0; y < S - sl * .3; r++, y += g) for (let x = -W / 2 - (r % 2) * sw / 2; x < W / 2; x += sw + .004) { const w = Math.min(sw, W / 2 - x), xc = x + sw / 2; if (y + sl > lim(xc, .62) || w < .05) continue; k.add('unit', slate(Math.min(sw, w), sl, k.rand() * 9 | 0), x + Math.min(sw, w) / 2, y + sl / 2, .027 + stt / 2 + r * .0002, { rx: -.03, rz: k.between(-.006, .006), c: tint(.07, .02) }); } }
+      }
+    });
+    stub(k, 'white', W - .06, y0 - .02, .36, 0, .22); return { r: 1.35, y: 1.3, up: 1 };
+  },
 };
