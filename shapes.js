@@ -145,6 +145,21 @@ function cells(w, h, pts, gap, even = 1, stretch = 1) {
   const near = (relax) => pts.map((s, i) => { let P = [[0, 0], [w, 0], [w, h], [0, h]]; for (let j = 0; j < pts.length; j++) { if (j === i) continue; const t = pts[j], nx = (t[0] - s[0]) / stretch / stretch, ny = t[1] - s[1], L = Math.hypot(nx, ny); if (L > (relax ? 9 : 9)) continue; const m = ((t[0] + s[0]) / 2) * nx + ((t[1] + s[1]) / 2) * ny - (relax ? 0 : gap / 2 * L), o = []; for (let a = 0; a < P.length; a++) { const A = P[a], B = P[(a + 1) % P.length], da = A[0] * nx + A[1] * ny - m, db = B[0] * nx + B[1] * ny - m; if (da <= 0) o.push(A); if (da * db < 0) { const q = da / (da - db); o.push([mix(A[0], B[0], q), mix(A[1], B[1], q)]); } } P = o; if (!P.length) break; } return P; });
   while (even-- > 0) pts = near(true).map((P, i) => P.length ? P.reduce((a, q) => [a[0] + q[0] / P.length, a[1] + q[1] / P.length], [0, 0]) : pts[i]); return near(false).filter(P => P.length > 2);
 }
+// Cut an outline [[x, z]...] to a rectangle. Returns the part inside, or null
+function clip(poly, x0, x1, z0, z1) {
+  for (const [ax, lim, keep] of [[0, x0, 1], [0, x1, -1], [1, z0, 1], [1, z1, -1]]) {
+    const o = []; for (let i = 0; i < poly.length; i++) { const A = poly[i], B = poly[(i + 1) % poly.length], da = (A[ax] - lim) * keep, db = (B[ax] - lim) * keep; if (da >= 0) o.push(A); if (da * db < 0) { const t = da / (da - db); o.push([mix(A[0], B[0], t), mix(A[1], B[1], t)]); } }
+    poly = o; if (poly.length < 3) return null;
+  }
+  return poly;
+}
+const centre = poly => poly.reduce((a, q) => [a[0] + q[0] / poly.length, a[1] + q[1] / poly.length], [0, 0]);
+const area2 = poly => Math.abs(poly.reduce((s, q, i) => { const t = poly[(i + 1) % poly.length]; return s + q[0] * t[1] - t[0] * q[1]; }, 0)) / 2;
+// A rectangle l x w turned by a about its centre (x, z), as an outline
+const rect = (x, z, l, w, a = 0) => { const c = Math.cos(a), s = Math.sin(a); return [[-l / 2, -w / 2], [l / 2, -w / 2], [l / 2, w / 2], [-l / 2, w / 2]].map(([u, v]) => [x + u * c - v * s, z + u * s + v * c]); };
+// The outline of a unit, its long sides waved (interlocking pavers): n waves of depth d
+const waved = (l, w, n, d) => { const p = [], m = DETAIL > .7 ? 8 : 4; for (let i = 0; i <= n * m; i++) { const t = i / (n * m); p.push([-l / 2 + l * t, -w / 2 + d * Math.sin(t * n * Math.PI * 2)]); } for (let i = 0; i <= n * m; i++) { const t = 1 - i / (n * m); p.push([-l / 2 + l * t, w / 2 + d * Math.sin(t * n * Math.PI * 2)]); } return p; };
+
 // The lower wall that carries a roof piece: brick core with a smooth coat
 const stub = (k, slot, w, h, d, x, z) => k.box(slot, w, h, d, x, h / 2, z, { r: .012, wob: .003, wf: 3, len: .12 });
 
@@ -236,5 +251,65 @@ const BUILD = {
     const edge = (x, y, len, rz) => { const o = { rz, rx: k.between(-.006, .006), ry: k.between(-.006, .006), c: k.tint(.045, .02) }, f = { r: .0016, wob: .0010, wf: 9, len: .05, seed: k.rand() * 9 | 0 }, q = rbox(len, B - .004, th, { ...f, faces: 'Z' }), u = q.u.map((v, i) => i % 2 ? (v - 5 * .091) / (B - .004) * s + s / 2 : v - 5 * .173 + s / 2); k.add('border', { ...q, u }, x, y, z + th / 2 + .004, { ...o, uv: [0, 0] }); k.add('body', rbox(len, B - .004, th, { ...f, faces: 'xXyYz' }), x, y, z + th / 2 + .004, o); };
     for (const y of [y0 - B / 2 - .003, y0 + h + B / 2 + .003]) for (let i = 0; i < nx; i++) edge(cx - w / 2 + (i + .5) * p, y, s, 0); for (const x of [cx - w / 2 - B / 2 - .003, cx + w / 2 + B / 2 + .003]) { for (let q = 0; q < ny; q++) edge(x, y0 + (q + .5) * p, s, Math.PI / 2); for (const y of [y0 - B / 2 - .003, y0 + h + B / 2 + .003]) one('border', x, y, z + th / 2 + .004, B - .004, B - .004, { uv: [.025 - 5 * .173 % s, .10 - 5 * .091 % s] }); }
     return { r: 1.3, y: 1.0, x: -.62 };
+  },
+
+  // A floor laid unit by unit: grid, running bond, strips, herringbone, flags, interlocking pavers, small cubes or one coat of mud.
+  // One corner is lifted to show the bed and the base under it. Indoors a wall with skirting stands behind, outdoors an edging
+  floor(k, L, mode) {
+    const [l, w, t] = L.unit.map(v => v / 1000), j = L.joint / 1000, P = L.pattern, out = !!L.outdoor, S = L.surf.unit.s, wood = S === 'wood', st = L.surf.unit;
+    const shape = S === 'brick' ? { r: .004, wob: .0014, chip: .0022, wf: 13, len: .04 } : wood ? { r: .0009, len: .06 } : S === 'concrete' ? { r: .003, wob: .0006, wf: 20, len: .04 } : S === 'glaze' ? { r: .0014, len: .04 } : st.k?.gloss ? { r: .0012, len: .06 } : { r: .003, wob: .0008, wf: 18, len: .05 };
+    const tint = () => k.tint(S === 'brick' ? .12 : wood ? .11 : S === 'stone' ? .07 : .05, S === 'brick' || wood ? .05 : .02), rough = S === 'stone' && !st.k?.gloss ? { bump: P === 'calcada' ? .003 : .0022, bf: P === 'calcada' ? 34 : 9 } : {};
+    const unit = (slot, poly, x, z, a, o = {}) => {                                                 // poly in the unit's own frame (centred), turned by a
+      const c = o.c || tint(), y = -t + (o.dy || 0), isRect = o.l && !o.cut;
+      if (isRect) return k.add(slot, rbox(o.l, t, o.w, { ...shape, seed: k.rand() * 9 | 0, grain: wood ? (o.l >= o.w ? 'x' : 'z') : 'y' }), x, y + t / 2, z, { ry: -a, c, rx: o.rx || 0, rz: o.rz || 0 });
+      k.add(slot, prism(poly, t, { r: shape.r, seed: k.rand() * 50, ...rough, ...o.pr }), x, y, z, { ry: -a, c, ...(o.uv ? { uv: o.uv } : {}) });
+    };
+    if (mode === 'sample') {
+      const cutL = Math.min(l, P === 'strip' ? .42 : .30), cutW = Math.min(w, .30), one = (slot, x, z, a, o = {}) => unit(slot, P === 'uni' ? waved(l, w, 2, .009) : rect(0, 0, cutL, cutW), x, z, a, { l: P === 'uni' ? 0 : cutL, w: cutW, ...o });
+      if (P === 'mud') { k.box('bed', .30, .05, .24, -.02, .025, .0, { r: .02, wob: .006, wf: 8, len: .03 }); const pts = []; for (let i = 0; i < 9; i++) { const A = i / 9 * Math.PI * 2, R = k.between(.10, .14); pts.push([Math.cos(A) * R * 1.2, Math.sin(A) * R]); } k.add('unit', prism(pts, t, { r: .006, bump: .002, bf: 8 }), .02, .05, .02, { ry: .4 }); return { r: .30, y: .06 }; }
+      if (P === 'calcada') { k.within({ y: t }, () => { for (let i = 0; i < 12; i++) { const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [u * l / 2 + k.between(-.006, .006), v * l / 2 + k.between(-.006, .006)]); unit(i % 4 ? 'unit' : 'unitB', q, (i % 4 - 1.5) * .085 + k.between(-.01, .01), (Math.floor(i / 4) - 1) * .085 + k.between(-.01, .01), k.between(-.4, .4), { pr: { r: .006 } }); } }); return { r: .26, y: .05 }; }
+      const gx = (P === 'uni' ? l : cutL) / 2 + .02; k.within({ y: t }, () => { one('unit', -gx, .10, .12); one(L.surf.unitB ? 'unitB' : 'unit', gx, .12, -.10); });
+      k.within({ x: .0, y: 0, z: -.16 }, () => one(L.surf.border ? 'border' : L.surf.edge ? 'edge' : 'unit', 0, 0, .06, { rx: -1.2, dy: cutW / 2 * Math.sin(1.2) + t * Math.cos(1.2) / 2 + t / 2 + .002 }));
+      return { r: .33, y: .08 };
+    }
+    // ---- the floor ----
+    const W = 1.9, D = 1.75, a = -W / 2, b = W / 2, z0 = -D / 2, z1 = D / 2, X1 = b - .48, Z1 = z1 - .42, inner = !out;
+    const bedT = P === 'mud' ? .05 : wood ? (P === 'strip' ? .003 : .004) : out ? .03 : .025, baseT = P === 'mud' ? .12 : wood && P === 'strip' ? .018 : out ? .12 : .07, d = t + bedT + baseT;
+    const lifted = (x, z, slack = 0) => x > X1 - slack + .05 * noise3(z * 9, 1, 0) && z > Z1 - slack + .05 * noise3(x * 9, 2, 0);
+    const layer = (slot, y0, y1, gap, o = {}) => { const xa = X1 + gap, za = Z1 + gap; k.box(slot, xa - a, y1 - y0, D, (a + xa) / 2, (y0 + y1) / 2, 0, { r: .002, len: .1, ...o }); k.box(slot, b - xa, y1 - y0, za - z0, (xa + b) / 2, (y0 + y1) / 2, (z0 + za) / 2, { r: .002, len: .1, ...o }); };
+    layer('base', -d, -t - bedT, .22, P === 'mud' || out ? { wob: .006, wf: 8, r: .01 } : {}); layer('bed', -t - bedT, -t + .0004, .10, { wob: .0012, wf: 14 });
+    const B = (L.border || 0) / 1000, edge = L.surf.edge ? .07 : 0, fx0 = a + B + edge, fx1 = b - B - edge, fz0 = z0 + B + edge, fz1 = z1 - B - edge;
+    if (P !== 'mud') layer('joint', -t, -(out ? .007 : Math.min(.0025, t * .12)), 0);
+    const put = (slot, x, z, ll, ww, ang, X0, X9, Z0, Z9, o = {}) => {                         // one unit, cut to the field
+      const local = o.poly || rect(0, 0, ll, ww), world = local.map(([u, v]) => [x + u * Math.cos(ang) - v * Math.sin(ang), z + u * Math.sin(ang) + v * Math.cos(ang)]), [cx, cz] = centre(world); if (lifted(cx, cz)) return;
+      const inside = world.every(q => q[0] >= X0 - 1e-6 && q[0] <= X9 + 1e-6 && q[1] >= Z0 - 1e-6 && q[1] <= Z9 + 1e-6);
+      if (inside) return unit(slot, local, x, z, ang, { l: o.poly ? 0 : ll, w: ww, ...o });
+      const c = clip(world, X0, X9, Z0, Z9); if (!c || area2(c) < ll * ww * .06) return; const m = centre(c);
+      unit(slot, c.map(q => [(q[0] - m[0]) * Math.cos(ang) + (q[1] - m[1]) * Math.sin(ang), -(q[0] - m[0]) * Math.sin(ang) + (q[1] - m[1]) * Math.cos(ang)]), m[0], m[1], ang, { cut: 1, ...o });
+    };
+    const F = [fx0, fx1, fz0, fz1];
+    if (P === 'grid' || P === 'flag') { const p = l + j, nx = Math.ceil((fx1 - fx0) / p), nz = Math.ceil((fz1 - fz0) / p), sx = fx0 + ((fx1 - fx0) - (nx * p - j)) / 2, sz = fz0 + ((fz1 - fz0) - (nz * p - j)) / 2;
+      for (let i = 0; i < nx; i++) for (let q = 0; q < nz; q++) { const x = sx + i * p + l / 2, z = sz + q * p + l / 2, jit = P === 'flag' ? .004 : 0, o = P === 'flag' ? { dy: k.between(-.002, .002), poly: [[-l / 2, -l / 2], [l / 2, -l / 2], [l / 2, l / 2], [-l / 2, l / 2]].map(([u, v]) => [u + k.between(-.005, .005), v + k.between(-.005, .005)]) } : L.patUv ? { poly: rect(0, 0, l, l), uv: [l / 2, l / 2] } : {};
+        put('unit', x + k.between(-jit, jit), z + k.between(-jit, jit), l, l, P === 'flag' ? k.between(-.01, .01) : L.patUv ? (i + q) % 2 * 0 : 0, ...F, o); } }
+    if (P === 'bond' || P === 'uni') { const pz = w + j, px = l + j, nz = Math.ceil((fz1 - fz0) / pz) + 1;
+      for (let q = 0; q < nz; q++) for (let x = fx0 - (q % 2 ? px / 2 : 0); x < fx1; x += px) { const red = L.surf.unitB && (q < 2 || q >= nz - 3); put(red ? 'unitB' : 'unit', x + l / 2, fz0 + q * pz + w / 2, l, w, 0, ...F, P === 'uni' ? { poly: waved(l, w, 2, .009) } : {}); } }
+    if (P === 'strip') { const pz = w + j; for (let z = fz0 + w / 2; z < fz1 + w / 2; z += pz) { let x = fx0 - k.between(0, l * .8); while (x < fx1) { const ll = k.pick([l, l, l * .55, l * .75, l * .4]); put('unit', x + ll / 2, z, ll - j, w, 0, ...F); x += ll; } } }
+    if (P === 'herring') { const c = Math.SQRT1_2, A = Math.PI / 4, lw = l + j, ww = w + j, cx = (fx0 + fx1) / 2, cz = (fz0 + fz1) / 2, n = Math.ceil(Math.hypot(W, D) / Math.min(ww, lw)) + 4;
+      for (let i = -n; i <= n; i++) for (let m = -Math.ceil(n * ww / lw) - 2; m <= Math.ceil(n * ww / lw) + 2; m++) { const ox = i * ww + m * lw, oz = i * ww - m * lw;
+        for (const [u, v, ll, wd] of [[ox + lw / 2, oz + ww / 2, l, w], [ox + ww / 2, oz + ww + lw / 2, w, l]]) { const X = cx + (u * c - v * c) * 1, Z = cz + (u * c + v * c) * 1; if (Math.abs(X - cx) > W && Math.abs(Z - cz) > D) continue; if (X < fx0 - lw || X > fx1 + lw || Z < fz0 - lw || Z > fz1 + lw) continue; put('unit', X, Z, ll, wd, A, ...F); } } }
+    if (P === 'calcada') { const p = l + j; for (let z = fz0 + l / 2; z < fz1 + l / 2; z += p) for (let x = fx0 + l / 2 + (Math.round(z / p) % 2) * p / 2; x < fx1 + l / 2; x += p * k.between(.96, 1.04)) { const wv = z - .16 * Math.sin((x - a) * Math.PI * 2 / .95), band = ((wv % .52) + .52) % .52 < .17, q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [u * l / 2 + k.between(-.007, .005), v * l / 2 + k.between(-.007, .005)]);
+      put(band ? 'unitB' : 'unit', x + k.between(-.004, .004), z + k.between(-.004, .004), l, l, k.between(-.25, .25), ...F, { poly: q, dy: k.between(-.0025, .0015) }); } }
+    if (P === 'mud') { const pts = []; for (let i = 0; i <= 40; i++) { const u = i / 40; if (u < .25) pts.push([mix(a, b, u * 4), z0]); else if (u < .45) pts.push([b, mix(z0, Z1 - .05, (u - .25) / .2)]); else if (u < .7) { const s = (u - .45) / .25; pts.push([mix(b, X1 - .05, s) + .03 * noise3(s * 9, 4, 0), mix(Z1 - .05, z1, s) + .03 * noise3(s * 9, 5, 0)]); } else if (u < .85) pts.push([mix(X1 - .05, a, (u - .7) / .15), z1]); else pts.push([a, mix(z1, z0, (u - .85) / .15)]); }
+      k.add('unit', prism(pts, t, { r: .012, bump: .004, bf: 3, seed: 5 }), 0, -t, 0, { c: [1, 1, 1] }); k.box('wall', W + .1, .55, .32, 0, .275 - .01, z0 - .16, { r: .05, wob: .012, wf: 4, len: .05 }); }
+    if (B && L.surf.border) { const pieces = []; for (let x = a; x < b - 1e-3; x += (P === 'grid' ? l : .6) + j) pieces.push(['x', x]); const bl = L.patUv ? l : Math.min(.6, l * 2 || .6), p = bl + j;   // the border: a strip round the field, of the border stone or tiles
+      for (const [Z, ZZ] of [[z0, z0 + B], [z1 - B, z1]]) for (let x = a; x < b; x += p) put('border', x + bl / 2, (Z + ZZ) / 2, bl, B - j, 0, a, b, Z, ZZ, L.patUv ? { poly: rect(0, 0, bl, B - j), uv: [bl / 2, (B - j) / 2] } : {});
+      for (const [X, XX] of [[a, a + B], [b - B, b]]) for (let z = z0 + B + j; z < z1 - B; z += p) put('border', (X + XX) / 2, z + bl / 2, bl, B - j, Math.PI / 2, X, XX, z0 + B, z1 - B, L.patUv ? { poly: rect(0, 0, bl, B - j), uv: [bl / 2, (B - j) / 2] } : {}); }
+    if (edge) { const [el, ew, eh] = [w, t, l]; for (const [x0, x9, z, along] of [[a, b, z0 + edge / 2, 'x'], [a, b, z1 - edge / 2, 'x']]) for (let x = x0 + .005; x < x9; x += ew + j) { if (lifted(x, z)) continue; k.add('edge', rbox(ew, eh, el, { ...shape, seed: k.rand() * 9 | 0 }), x + ew / 2, -eh / 2 + .001, z, { c: tint() }); }
+      for (const x of [a + edge / 2, b - edge / 2]) for (let z = z0 + edge + .005; z < z1 - edge; z += ew + j) { if (lifted(x, z)) continue; k.add('edge', rbox(el, eh, ew, { ...shape, seed: k.rand() * 9 | 0 }), x, -eh / 2 + .001, z + ew / 2, { c: tint() }); } }
+    if (inner) {                                                                                       // the room: a wall on two sides, with a skirting
+      k.box('white', W + .115, 1.05, .115, -.0575, .525, z0 - .0575, { r: .004, wob: .0015, wf: 3 }); k.box('white', .115, .8, D, a - .0575, .40, 0, { r: .004, wob: .0015, wf: 3 });
+      const sh = (L.skirting || 0) / 1000; if (sh) { const sl = L.skirtWood ? 'skirt' : L.surf.border ? 'border' : 'unit', th = L.skirtWood ? .016 : Math.min(.012, t); k.box(sl, W, sh, th, 0, sh / 2, z0 + th / 2, { r: .0015, grain: 'x', c: tint() }); k.box(sl, th, sh, D - th, a + th / 2, sh / 2, th / 2, { r: .0015, grain: 'z', c: tint() }); }
+    }
+    return { r: 1.12, y: .12, x: 0, el: 30, sunk: Math.max(0, d - .14) + .06 };
   },
 };
