@@ -1,6 +1,6 @@
 # Handoff: dream house, Stage 1 (materials library)
 
-Work branch: `stage-1-materials`. **Never push to `main`.** The repo was empty, so GitHub shows this branch as the default one.
+Work branch: `duet-work`, made from `stage-1-materials` on 25 Dec 2026. **Never push to `main` or to `stage-1-materials` from this work.** The repo was empty, so GitHub shows `stage-1-materials` as the default branch.
 
 Last updated: 25 Dec 2026. This file is updated with every push.
 
@@ -35,19 +35,29 @@ A dream house designed in 3D, in two stages.
 | `research/` | Notes from the Punjab government price list (second half of 2026) |
 | `test.js` | Checks the data. Run it after every change |
 | `dev/` | Test tools only, not part of the page |
+| `STAGE1.md` | The Stage 1 summary, 5 combinations for Rawalpindi and 12 questions for the owner |
 
 ## Done
 
 - Page, room, lights, rain, filters, compare, tray, low-detail setting.
 - Research and facts for all 79 materials (21 Rawalpindi, 18 South Punjab, 19 USA, 21 Europe) in `materials.js`, checked by `test.js`. All 13 parts of a house are covered.
-- 6 materials complete with 3D and thumbnails: fired-brick, chips-terrazzo, mud-brick, multani-kashi, cedar-shingle, canal-tile.
+- **Every material now has its 3D builder** (sample and house piece). `node test.js` lists no missing builder, surface or pattern. Added on `duet-work`: floor (10 materials), framewall (8), window (5), pitched (4), ceiling (3), beamroof (3), and footing, slabedge, jaliwall, rubble, topping, timberframe (2 each), plus rcslab, door, blind, laced, rammed, cutbrick, steps, porch, fence, thatch, turf, chhappar, jharoka, vault, clt, brise.
+- The six missing tile drawings in `PATTERN`: plainblue, naqqashi, azulejo, azulejoBorder, cementflower, cementborder.
+- `tilepanel` now also takes a square `tile` size, so azulejo builds (it crashed before, because its look has no `unit`). Its 10 mm thickness is for the drawing only.
+- Card pictures that do not exist yet are hidden instead of showing a broken image.
+- The Stage 1 summary, combinations and questions are in `STAGE1.md`.
+- Thumbnails exist for the first 6 materials only.
+
+## How the new pieces were checked
+
+The cloud session that wrote them had no browser and no WebGL, so nothing was seen in the real page yet. Each piece was built in Node and drawn with a small CPU drawing tool (`dev/preview.js`, flat colours, no textures) from two angles, and fixed until the shapes, sizes and layers looked right. `dev/checkall.js` builds all 79 materials in both modes at both detail levels: no errors, no missing surfaces, no broken numbers. The heaviest house piece is brick-footing at about 171,000 triangles (cedar-shingle, made earlier, is about 160,000). `dev/pat.js` draws the tile patterns 2 x 2 to check that they repeat without seams.
 
 ## Left
 
-1. **Write the missing builders.** `node test.js` prints which builders, surfaces, patterns and thumbnails are still to make. Each entry's `look` in `materials.js` names its builder, options and surface slots. `brickwall` also still needs hollow blocks, steel bars, a backing wall and vigas (see `look` of concrete-block, reinforced-block, gutka-facing, cork, adobe).
-2. Look at every sample and house piece in every light. Fix what looks fake. Then make its thumbnail.
-3. Check source links (`node test.js links`), phone width, landscape phone, dark and light, compare, low detail, speed.
-4. Publish privately, then the Stage 1 summary, combinations and questions. Then stop.
+1. **Look at every new piece in the real page, in every light.** Fix what looks fake, wrong colour or wrong scale (textures were never seen). Check that the camera framing (`r`, `y`, `x`, `az`, `el` returned by each builder) suits the room. Ceilings look up from below (`el` -32).
+2. **Make the 73 missing thumbnails.** Start `python dev/server.py`, open http://127.0.0.1:8801/dev/sheet.html, and in the console run `await thumbs(MATERIALS.map(m => m.id))`.
+3. Check source links by hand or with `node test.js links` (the cloud session could not reach the web from Node), phone width, landscape phone, dark and light, compare, low detail, speed on the RTX 5050 and the phone.
+4. Then stop. Stage 2 starts only when the owner describes the house (see the questions in `STAGE1.md`).
 
 ## Run it
 
@@ -73,9 +83,12 @@ python dev/server.py
 
 Then open http://127.0.0.1:8801/dev/sheet.html. In the browser console, `await contact('test.jpg', [['fired-brick','house','noon']], 1)` saves a picture to `dev/shots/`, and `await thumbs(['fired-brick'])` makes a card picture.
 
+Without a browser: `npm i --prefix ../tools three@0.160.1 pngjs @napi-rs/canvas` once, then with `NODE_PATH=../tools/node_modules`: `node dev/checkall.js` (builds everything), `node dev/montage.js out.png house slate gi-roof` (flat-colour drawings), `node dev/pat.js azulejo` (pattern check).
+
 ## Known problems
 
-- Materials without a builder show their facts, but a message instead of the 3D picture.
+- 73 materials have no card picture yet (hidden until made).
+- The new 3D pieces have not been seen with their real textures and lights.
 - Not tested yet: the real phone, the RTX 5050 (tests so far ran on the laptop's built-in graphics), landscape on a phone, "look from below", low detail by eye, all source links.
 - Some websites refuse automatic reading (403). Those pages were not used as sources, except one termite study, where only the abstract was read.
 

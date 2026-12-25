@@ -78,7 +78,7 @@ function housePage() {
 }
 
 /* ---- library ---- */
-const pic = m => `<img src="thumbs/${m.id}.jpg" alt="" width="84" height="63" loading="lazy" decoding="async">`;
+const pic = m => `<img src="thumbs/${m.id}.jpg" alt="" width="84" height="63" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`;
 const opt = (id, label, o) => `<select id="${id}" aria-label="${label}"><option value="">${label}</option>${Object.entries(o).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>`;
 $('filters').innerHTML = '<input id="q" type="search" placeholder="Search by name" aria-label="Search by name" autocomplete="off">' + opt('f-place', 'Any place', PLACES) + opt('f-part', 'Any part', PARTS) + opt('f-age', 'Any age', { old: 'Old', modern: 'Modern' }) + opt('f-suits', 'Any climate', CLIMATES) + opt('f-cost', 'Any cost', { low: 'Low cost', medium: 'Medium cost', high: 'High cost' }) + opt('f-get', 'Sold anywhere', { yes: 'Sold in Rawalpindi' });
 const val = k => $('f-' + k).value;

@@ -1,0 +1,7 @@
+const { createCanvas } = require('@napi-rs/canvas'), fs = require('fs'), { ctx } = require('./preview.js'), THREE = require('three');
+const ids = process.argv.slice(2), S = 256, out = createCanvas(S * 2 * ids.length + 10 * ids.length, S * 2), o = out.getContext('2d');
+const cols = { naqqashi: ['#f1f1ea', '#1b3fa0', '#17a5ae', '#c9a24a'], plainblue: ['#f1f1ea', '#1b3fa0', '#17a5ae', '#c9a24a'], azulejo: ['#eef0ec', '#2a4f93', '#c99a35', '#8aa9cf'], azulejoBorder: ['#eef0ec', '#2a4f93', '#c99a35', '#8aa9cf'], cementflower: ['#e6dfd0', '#3f5a63', '#b98a4a', '#c9bda6'], cementborder: ['#e6dfd0', '#3f5a63', '#b98a4a', '#c9bda6'], kashi: ['#f1f1ea', '#1b3fa0', '#17a5ae', '#c9a24a'] };
+ids.forEach((id, n) => { const c = createCanvas(S, S), g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, S, S); ctx.PATTERN[id](g, S); const d = g.getImageData(0, 0, S, S).data, [c0, c1, c2, c5] = cols[id].map(h => new THREE.Color(h)), img = o.createImageData(S, S);
+  for (let i = 0; i < S * S; i++) { const r = d[i * 4] / 255, gg = d[i * 4 + 1] / 255, b = d[i * 4 + 2] / 255; let col = c0.clone(); col.lerp(c2, gg); col.lerp(c1, b); col.lerp(c5, r); img.data[i * 4] = col.r * 255; img.data[i * 4 + 1] = col.g * 255; img.data[i * 4 + 2] = col.b * 255; img.data[i * 4 + 3] = 255; }
+  for (const dx of [0, 1]) for (const dy of [0, 1]) o.putImageData(img, n * (2 * S + 10) + dx * S, dy * S); });
+fs.mkdirSync(require('path').join(__dirname, 'shots'), { recursive: true }); fs.writeFileSync(require('path').join(__dirname, 'shots', 'patterns.png'), out.toBuffer('image/png'));
