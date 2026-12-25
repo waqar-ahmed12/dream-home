@@ -275,7 +275,7 @@ const MATERIALS = [
     joins: [['A brick or block house on a stone plinth', 'e', 'saidpur'], ['Reinforced concrete bands at plinth, door and roof level', 'e', 'ems']],
     avoid: [['House walls of rubble in mud, or without mortar', 'm', 'ems'], ['A heavy roof on loose stone', 'm', 'stone']],
     check: true,
-    look: { build: 'rubble', size: 230, joint: 16, courses: .35, surf: { unit: { s: 'stone', c: ['#a3937b', '#7d6f5c', '#beb09a', '#8a5f45'], k: { bed: .5, rough: .8, iron: .45 } }, joint: { s: 'mortar', c: ['#b3a68f', '#94876f', '#c8bda8'] } } },
+    look: { build: 'rubble', size: 230, joint: 16, surf: { unit: { s: 'stone', c: ['#a3937b', '#7d6f5c', '#beb09a', '#8a5f45'], k: { bed: .5, rough: .8, iron: .45 } }, joint: { s: 'mortar', c: ['#b3a68f', '#94876f', '#c8bda8'] } } },
   },
   {
     id: 'rcc-slab', name: 'Reinforced concrete slab and frame', local: [['کنکریٹ', 'concrete', 'Urdu', 'urconcrete']],
@@ -988,7 +988,7 @@ const MATERIALS = [
     get: ['order', 'To order from Multan painters.', 'e', 'naqqash2'],
     joins: [['One room only: the baithak or a prayer corner', 'a'], ['Plain white walls, a plain floor', 'a']],
     avoid: [['A second pattern on floor or walls', 'a'], ['A ceiling right under a roof that has ever leaked', 'a']],
-    look: { build: 'ceiling', kind: 'naqqashi', surf: { panel: { s: 'glaze', pat: 'naqqashi', k: { craze: .15, wear: .35, relief: .15, matt: .6 } }, timber: { s: 'wood', c: ['#6b3f26', '#482715', '#8a5a3b'], k: { ring: 1, knot: .2, gloss: .3 } }, line: { s: 'plain', c: ['#a8322a'], k: { rough: .5 } } } },
+    look: { build: 'ceiling', kind: 'naqqashi', surf: { panel: { s: 'glaze', pat: 'naqqashi', tile: .36, c: ['#27477f', '#e6d8b8', '#2f9a9c', '#a5342b', '#c29a45', '#4f7d4a'], k: { craze: .15, wear: .35, relief: .15, matt: .6 } }, timber: { s: 'wood', c: ['#6b3f26', '#482715', '#8a5a3b'], k: { ring: 1, knot: .2, gloss: .3 } }, line: { s: 'plain', c: ['#a8322a'], k: { rough: .5 } } } },
   },
   {
     id: 'terracotta-jali', name: 'Terracotta jali', local: [['جالی', 'jaali', 'Urdu', 'rekhta:jaalii']],
@@ -1621,7 +1621,7 @@ const MATERIALS = [
     get: ['substitute', 'Local sandstone or slate flags: ¾ inch sandstone costs Rs 165 per square foot.', 'm', 'mrs'],
     joins: [['Lawn between the joints, brick walls, fruit trees', 'a'], ['A bed of packed gravel and sand', 'a']],
     avoid: [['A sunny south terrace for bare feet', 'a'], ['Thin slabs under car wheels', 'a']],
-    look: { build: 'floor', pattern: 'flag', unit: [610, 610, 38], joint: 12, outdoor: 1, surf: { unit: { s: 'stone', c: ['#66717b', '#4d5760', '#818b93', '#7a5f4c'], k: { cleave: .8, bed: .15, rough: .7, iron: .25 } }, joint: { s: 'earth', c: ['#7f7a6d', '#645f54', '#989384'], k: { gravel: .2 } }, bed: { s: 'mortar', c: ['#a99f8b', '#8b816e', '#bdb4a1'], k: { grain: 1 } }, base: { s: 'concrete', c: ['#8f8778', '#6f685c', '#aaa292'], k: { grit: 1, hole: 1 } } } },
+    look: { build: 'floor', pattern: 'flag', unit: [610, 610, 38], joint: 12, outdoor: 1, surf: { unit: { s: 'stone', c: ['#6d7276', '#555b5f', '#868a8b', '#7a6552'], k: { cleave: .8, bed: .15, rough: .7, iron: .25 } }, joint: { s: 'earth', c: ['#7f7a6d', '#645f54', '#989384'], k: { gravel: .2 } }, bed: { s: 'mortar', c: ['#a99f8b', '#8b816e', '#bdb4a1'], k: { grain: 1 } }, base: { s: 'concrete', c: ['#8f8778', '#6f685c', '#aaa292'], k: { grit: 1, hole: 1 } } } },
   },
   {
     id: 'cedar-fence', name: 'Cedar board fence', local: [],
@@ -1928,7 +1928,7 @@ const MATERIALS = [
     get: ['substitute', 'Multani blue tile, our own cousin of it: Rs 860 per square foot, laid Rs 1,263.', 'm', ['mrs', 'mrsw']],
     joins: [['White lime walls, a stone bench, a small fountain', 'a'], ['A dado in the entrance or kitchen', 'a']],
     avoid: [['Mixing it with Multani tile in one view: they fight', 'a'], ['Frost with water behind it', 'a']],
-    look: { build: 'tilepanel', tile: 140, joint: 2, rows: 5, pat: 'azulejo', surf: { glaze: { s: 'glaze', pat: 'azulejo', c: ['#eef0ec', '#2a4f93', '#c99a35', '#5c86bd', '#b06a45', '#8aa9cf'], k: { craze: .5, wear: .2, relief: .1 } }, border: { s: 'glaze', pat: 'azulejoBorder', c: ['#eef0ec', '#2a4f93', '#c99a35', '#5c86bd', '#b06a45', '#8aa9cf'], k: { craze: .4, wear: .2, relief: .1 } }, body: { s: 'clay', c: ['#cfa27c', '#b0835e', '#dfba97'], k: { moss: 0, soot: 0 } } } },
+    look: { build: 'tilepanel', tile: 140, joint: 2, rows: 5, pat: 'azulejo', surf: { glaze: { s: 'glaze', pat: 'azulejo', tile: .28, c: ['#eef0ec', '#2a4f93', '#c99a35', '#5c86bd', '#b06a45', '#8aa9cf'], k: { craze: .5, wear: .2, relief: .1 } }, border: { s: 'glaze', pat: 'azulejoBorder', tile: .14, c: ['#eef0ec', '#2a4f93', '#c99a35', '#5c86bd', '#b06a45', '#8aa9cf'], k: { craze: .4, wear: .2, relief: .1 } }, body: { s: 'clay', c: ['#cfa27c', '#b0835e', '#dfba97'], k: { moss: 0, soot: 0 } } } },
   },
   {
     id: 'cement-tile', name: 'Patterned cement tile', local: [['baldosa hidráulica', '', 'Spanish', 'cementtile']],
@@ -2080,7 +2080,7 @@ const MATERIALS = [
     joins: [['A sloping garden, terraces, herbs in the gaps', 'a'], ['A long through-stone every metre', 'a']],
     avoid: [['Holding back more than about 1 m of earth without an engineer', 'a'], ['A street wall in an earthquake zone', 'e', 'zones']],
     check: true,
-    look: { build: 'rubble', dry: 1, size: 210, joint: 5, courses: .15, cope: 1, surf: { unit: { s: 'stone', c: ['#8d8a80', '#66645b', '#aaa79c', '#6f6a4c'], k: { rough: 1, bed: .25, iron: .15, lichen: .5 } }, joint: { s: 'earth', c: ['#3b352c', '#2a251e', '#4c453a'], k: { gravel: .4 } } } },
+    look: { build: 'rubble', dry: 1, size: 210, joint: 5, cope: 1, surf: { unit: { s: 'stone', c: ['#8d8a80', '#66645b', '#aaa79c', '#6f6a4c'], k: { rough: 1, bed: .25, iron: .15, lichen: .5 } }, joint: { s: 'earth', c: ['#3b352c', '#2a251e', '#4c453a'], k: { gravel: .4 } } } },
   },
   {
     id: 'calcada', name: 'Portuguese mosaic paving (calçada)', local: [['calçada portuguesa', '', 'Portuguese', 'calcadawiki']],

@@ -70,15 +70,16 @@ const SURF = {
     float chipIn=step(.9,inside); V v=cel(p,vec2(150),71); float pin=bump(v.d,.05,.16)*step(.93,v.r.x)*(1.-chipIn);
     a=col*(1.-.4*pin); h=-pin*.0003+.00002*N(p,vec2(40),5)-(1.-chipIn)*.00002; r=mix(.55,mix(.30,.13,chipIn),k_polish)+.05*F(p,vec2(6),3,81); k=.12;` },
   // white slip, painted cobalt and turquoise, one thick glaze over all. The drawing comes from PATTERN below
-  glaze: { tile: .2, c: ['#f1f1ea', '#1b3fa0', '#17a5ae', '#a65a3e', '#0a1c58', '#c9a24a'], k: { craze: .5, wear: .2, relief: 1, matt: 0 }, gl: `
+  glaze: { tile: .2, c: ['#f1f1ea', '#1b3fa0', '#17a5ae', '#a65a3e', '#0a1c58', '#c9a24a'], k: { craze: .5, wear: .2, relief: 1, matt: 0, own: 0 }, gl: `
     vec2 w=p+.0022*vec2(N(p,vec2(9),1),N(p,vec2(9),2))+.0009*vec2(N(p,vec2(40),3),N(p,vec2(40),4)); vec4 t=texture2D(uPat,w), e=texture2D(uPat,w+vec2(.004,0.)), b=texture2D(uPat,w-vec2(.004,0.));
     float pool=F(p,vec2(7),4,5)*(1.-.8*k_matt), brush=N(p,vec2(18,70),6)*(1.-.9*k_matt);
     a=c0*(1.+.05*pool-.03*N(p,vec2(55),7)); vec3 blue=mix(c1,c4,smoothstep(-.3,.6,pool+.5*brush)); vec3 tq=c2*(1.+.22*pool+.16*brush);
     a=mix(a,tq,t.g*(.93+.07*brush)); a=mix(a,blue,t.b*(.94+.06*brush)); a=mix(a,c5,t.r); a=mix(a,blue*.55,.35*(abs(e.b-b.b)+abs(e.g-b.g)));
+    vec3 body=c3; float rel=k_relief; if(k_own>.5){ a=pow(t.rgb,vec3(2.2))*(1.+.07*pool+(.05+.10*(1.-k_matt))*brush-.03*N(p,vec2(55),7)); body=mix(vec3(.40,.16,.08),c0*.62,k_matt); rel=0.; }
     V v=vor(p,vec2(17),1.,21), u=vor(p+.3,vec2(29),1.,22); float cz=k_craze*max(bump(v.e,.004,.014),.6*bump(u.e,.004,.012)); a*=1.-.28*cz;
-    V g=cel(p,vec2(60),25); float ph=bump(g.d,.04,.12)*step(.9,g.r.x); a=mix(a,c3*.7,ph);
-    float ch=k_wear*smoothstep(.60,.66,F(p,vec2(9),5,27)+.10*N(p,vec2(70),29)); a=mix(a,c3*(1.+.2*N(p,vec2(120),28)),ch);
-    h=k_relief*(max(t.b,t.g)*.00035)+pool*.00022-cz*.00004-ph*.0003-ch*.0009; r=mix(mix(.10,.58,k_matt)+.03*pool+.12*cz,.92,max(ch,ph)); k=mix(.03,.8,max(ch,k_matt*.5));` },
+    V g=cel(p,vec2(60),25); float ph=bump(g.d,.04,.12)*step(.9,g.r.x); a=mix(a,body*.7,ph*(1.-k_matt));
+    float ch=k_wear*smoothstep(.60,.66,F(p,vec2(9),5,27)+.10*N(p,vec2(70),29)); a=mix(a,body*(1.+.2*N(p,vec2(120),28)),ch*(1.-.55*k_matt));
+    h=rel*(max(t.b,t.g)*.00035)+pool*.00022-cz*.00004-ph*.0003-ch*.0009; r=mix(mix(.10,.58,k_matt)+.03*pool+.12*cz,.92,max(ch,ph)); k=mix(.03,.8,max(ch,k_matt*.5));` },
   // sawn, planed or split wood. The grain runs along y. grey = silver weathering, paint = opaque coat (c4), knot 0..1
   wood: { tile: .8, c: ['#b07a4f', '#7c4a2c', '#d2a273', '#8d8a84', '#7a1f16'], k: { ring: 1, wave: 1, fibre: 1, grey: 0, paint: 0, knot: .3, saw: 0, gloss: 0, matt: 0 }, gl: `
     float pw=0., bend=k_wave*(.035*N(p,vec2(3,2),1)+.012*N(p,vec2(8,4),2)); vec2 o=vec2(p.x+bend,p.y); float kn=0.;
@@ -134,11 +135,11 @@ const SURF = {
     vec3 q,z; float A=F(p,vec2(2),5,1), B=F(p,vec2(13),5,3), s1=N(p,vec2(900),5);
     a=mix(c0,c1,smoothstep(-.3,.5,A)); a=mix(a,c2,.6*smoothstep(-.1,.6,B)); a*=1.+.12*s1; h=A*.0010+B*.0012+s1*.0003;
     float d=chip(p,120.,k_gravel,11,q), e=chip(p,260.,k_gravel,15,z); float i=smoothstep(0.,.0012,d), j=smoothstep(0.,.0008,e)*(1.-i); a=mix(a,mix(c3,c2,q.x)*(.7+.5*q.y),i*.85); h+=i*.004*(.5+q.z); a=mix(a,mix(c3,c2,z.x)*(.7+.5*z.y),j*.8); h+=j*.0018; r=.96; k=.8;` },
-  // sheet metal. k is bare metal: 1 shiny, 0 covered by paint, rust or patina. spangle = zinc flowers, rust 0..1, paint = c0 is a coat of paint
+  // sheet metal. k is bare metal: 1 shiny, 0 covered by paint, rust or patina. spangle = zinc flowers, rust = share of the surface that is rusty, paint = c0 is a coat of paint
   metal: { tile: 1, c: ['#c3c7c8', '#9aa3a5', '#8a4f2f'], k: { spangle: 0, rust: 0, paint: 0, dull: .4, dent: .3 }, metal: true, gl: `
     float A=F(p,vec2(2),4,1), B=F(p,vec2(12),4,3), br=N(p,vec2(8,300),4); V v=cel(p,vec2(60),5); a=c0*(1.+.10*k_spangle*(v.r.x-.5)*2.+.04*A); r=.24+.22*k_dull+.10*k_spangle*(v.r.y-.5)+.05*br*k_dull; k=1.; h=A*.0012*k_dent+B*.0002*k_dent;
     a=mix(a,mix(c0,c1,.4)*(1.+.12*B),k_dull*.5); if(k_paint>0.){ a=mix(a,c0*(1.+.05*A+.03*B),k_paint); k=mix(k,0.,k_paint); r=mix(r,.42,k_paint); }
-    float ru=smoothstep(.62-k_rust*.9,.86-k_rust*.8,.5+F(p,vec2(5),6,11))*step(.001,k_rust); a=mix(a,c2*(.65+.55*(.5+N(p,vec2(150),13))),ru); k=mix(k,0.,ru); r=mix(r,.93,ru); h+=ru*(.0003+.0003*N(p,vec2(180),14));` },
+    float ru=smoothstep(-.05,.05,F(p,vec2(5),6,11)-.115*log((1.-k_rust)/max(k_rust,.001)))*step(.001,k_rust); a=mix(a,c2*(.65+.55*(.5+N(p,vec2(150),13))),ru); k=mix(k,0.,ru); r=mix(r,.93,ru); h+=ru*(.0003+.0003*N(p,vec2(180),14));` },
   // one even colour with a little life in it. c1 and c2 are a darker and a lighter tone (left out: all the same)
   plain: { tile: 1, c: ['#888888', '', ''], k: { rough: .7, soak: .2, grain: .3 }, gl: `float B=F(p,vec2(8),5,3), C=F(p,vec2(90),3,7), s=N(p,vec2(600),5); a=mix(c0,c1,smoothstep(0.,.8,B+.7*C)); a=mix(a,c2,smoothstep(0.,.8,-B+.7*C)); a*=1.+.05*B+.08*s*k_grain; h=(s*.00012+C*.0004+B*.0002)*k_grain; r=k_rough+.04*B; k=k_soak;` },
   // straw, reed and grass, lying along y. ends 1 = you look at the cut ends
@@ -153,74 +154,78 @@ const SURF = {
     a=mix(c0,c2,q.x*.8); a=mix(a,c3,step(.90,q.y)*.8); a=mix(a,c1,step(.80,q.z)*.7); a*=(1.+.22*s+.15*B)*(1.-.75*gap); h=(q.x-.5)*.0012-gap*.0022+s*.0002; r=.95; k=k_soak;` },
   // window glass (c0 is its tint) and insect screen (k is where a wire is). See-through: surfaceMaterial below
   glass: { tile: 1, c: ['#7f918d'], k: { wavy: .25 }, gl: `a=c0; h=k_wavy*F(p,vec2(3),3,1)*.0016; r=.035; k=0.;` },
-  mesh: { tile: .0282, c: ['#2c2f30'], k: { wire: .22 }, gl: `vec2 g=abs(fract(p*20.)-.5)*2.; float x=smoothstep(1.-k_wire-.06,1.-k_wire+.06,g.x), y=smoothstep(1.-k_wire-.06,1.-k_wire+.06,g.y); a=c0; h=max(x,y)*.0002; r=.6; k=max(x,y);` },
+  mesh: { tile: .0282, c: ['#2c2f30'], k: { wire: .22 }, gl: `vec2 g=abs(fract(p*20.)-.5)*2.; vec2 w=smoothstep(1.-k_wire-.06,1.-k_wire+.06,g); a=c0; k=max(w.x,w.y); h=k*.0002; r=.6;` },
 };
 
 /* Drawings for painted and patterned surfaces. Red, green and blue are not colours here but masks:
    blue = c1 (cobalt), green = c2 (turquoise), red = c5. Drawn with periodic edges so they repeat. */
+// Drawn from 0 to 1 across and down, on black. Without c: blue = the glaze's c1, green = c2, red = c5.
+// With c (three arguments) a drawing paints in the material's own six colours
+const pen = g => { const P = {
+  at(x, y, r, f, s = 1) { g.save(); g.translate(x, y); g.rotate(r); g.scale(s, s); f(); g.restore(); },
+  petal(l, w, c) { g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(w, -l * .3, w * 1.1, -l * .75, 0, -l); g.bezierCurveTo(-w * 1.1, -l * .75, -w, -l * .3, 0, 0); g.fillStyle = c; g.fill(); },
+  line(w, c, f) { g.beginPath(); f(g); g.lineWidth = w; g.strokeStyle = c; g.lineCap = 'round'; g.stroke(); },
+  disc(x, y, r, c) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = c; g.fill(); },
+  box(x, y, w, h, c) { g.fillStyle = c; g.fillRect(x, y, w, h); },
+  poly(q, c) { g.beginPath(); q.forEach((a, i) => i ? g.lineTo(...a) : g.moveTo(...a)); g.fillStyle = c; g.fill(); },
+  round(n, f, a = 0) { for (let i = 0; i < n; i++) { g.save(); g.rotate(a + i * Math.PI * 2 / n); f(i); g.restore(); } },
+}; return P; };
+const CORNERS = [[0, 0], [1, 0], [0, 1], [1, 1]], SIDES = [[.5, 0], [1, .5], [.5, 1], [0, .5]];
 const PATTERN = {
   // one Multani kashi tile: eight-petalled flower, leaves, quarter flowers at the corners
-  kashi(g, S) {
-    const B = '#00f', T = '#0f0', at = (x, y, r, f) => { g.save(); g.translate(x * S, y * S); g.rotate(r); g.scale(S, S); f(); g.restore(); };
-    const petal = (l, w, fill) => { g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(w, -l * .3, w * 1.1, -l * .75, 0, -l); g.bezierCurveTo(-w * 1.1, -l * .75, -w, -l * .3, 0, 0); g.fillStyle = fill; g.fill(); };
-    const line = (w, c, f) => { g.beginPath(); f(); g.lineWidth = w; g.strokeStyle = c; g.lineCap = 'round'; g.stroke(); };
-    const flower = (x, y, R) => at(x, y, 0, () => { for (let i = 0; i < 8; i++) { g.save(); g.rotate(i * Math.PI / 4); petal(R, R * .36, B); petal(R * .86, R * .25, '#000'); g.globalCompositeOperation = 'lighter'; petal(R * .66, R * .15, i % 2 ? T : B); g.globalCompositeOperation = 'source-over'; g.restore(); }
-      g.beginPath(); g.arc(0, 0, R * .24, 0, 7); g.fillStyle = B; g.fill(); g.beginPath(); g.arc(0, 0, R * .16, 0, 7); g.fillStyle = '#000'; g.fill(); g.beginPath(); g.arc(0, 0, R * .10, 0, 7); g.fillStyle = T; g.fill(); });
-    for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) flower(x, y, .23); flower(.5, .5, .285);
+  kashi(g, { at, petal, line, disc, round }) {
+    const B = '#00f', T = '#0f0', flower = (x, y, R) => at(x, y, 0, () => { round(8, i => { petal(R, R * .36, B); petal(R * .86, R * .25, '#000'); petal(R * .66, R * .15, i % 2 ? T : B); }); disc(0, 0, R * .24, B); disc(0, 0, R * .16, '#000'); disc(0, 0, R * .10, T); });
+    for (const [x, y] of CORNERS) flower(x, y, .23); flower(.5, .5, .285);
     for (let i = 0; i < 4; i++) at(.5, .5, i * Math.PI / 2, () => {
       line(.012, B, () => { g.moveTo(0, -.29); g.bezierCurveTo(.02, -.36, .02, -.42, 0, -.5); });
-      for (const s of [-1, 1]) { line(.010, B, () => { g.moveTo(0, -.36); g.bezierCurveTo(s * .06, -.40, s * .15, -.38, s * .19, -.31); }); g.save(); g.translate(s * .19, -.31); g.rotate(s * 2.5); petal(.10, .032, B); g.scale(.6, .6); petal(.09, .028, T); g.restore();
-        g.save(); g.translate(s * .085, -.392); g.rotate(s * .9); petal(.075, .026, T); g.restore(); g.beginPath(); g.arc(s * .245, -.245, .012, 0, 7); g.fillStyle = B; g.fill(); } });
+      for (const s of [-1, 1]) { line(.010, B, () => { g.moveTo(0, -.36); g.bezierCurveTo(s * .06, -.40, s * .15, -.38, s * .19, -.31); }); at(s * .19, -.31, s * 2.5, () => { petal(.10, .032, B); g.scale(.6, .6); petal(.09, .028, T); });
+        at(s * .085, -.392, s * .9, () => petal(.075, .026, T)); disc(s * .245, -.245, .012, B); } });
   },
   // border strip: cobalt diamonds between turquoise stripes, one repeat = one tile long
-  kashiBorder(g, S) {
-    const box = (y, h, c) => { g.fillStyle = c; g.fillRect(0, y * S, S, h * S); }, dia = (x, r, c) => { g.fillStyle = c; g.beginPath(); g.moveTo((x - r * .62) * S, S / 2); g.lineTo(x * S, (.5 - r) * S); g.lineTo((x + r * .62) * S, S / 2); g.lineTo(x * S, (.5 + r) * S); g.fill(); };
-    box(.02, .13, '#0f0'); box(.85, .13, '#0f0'); box(.185, .018, '#00f'); box(.797, .018, '#00f');
-    for (let i = 0; i < 4; i++) { const x = (i + .5) / 4; dia(x, .24, '#00f'); dia(x, .165, '#000'); dia(x, .10, i % 2 ? '#0f0' : '#00f'); for (const e of [0, 1]) { g.fillStyle = '#00f'; for (const y of [.33, .67]) { g.beginPath(); g.arc((x + (e - .5) / 4) * S, y * S, .022 * S, 0, 7); g.fill(); } } }
+  kashiBorder(g, { box, poly, disc }) {
+    const dia = (x, r, c) => poly([[x - r * .62, .5], [x, .5 - r], [x + r * .62, .5], [x, .5 + r]], c);
+    box(0, .02, 1, .13, '#0f0'); box(0, .85, 1, .13, '#0f0'); box(0, .185, 1, .018, '#00f'); box(0, .797, 1, .018, '#00f');
+    for (let i = 0; i < 4; i++) { const x = (i + .5) / 4; dia(x, .24, '#00f'); dia(x, .165, '#000'); dia(x, .10, i % 2 ? '#0f0' : '#00f'); for (const e of [-.125, .125]) for (const y of [.33, .67]) disc(x + e, y, .022, '#00f'); }
   },
-  // plain cobalt glaze over the whole tile
-  plainblue(g, S) { g.fillStyle = '#00f'; g.fillRect(0, 0, S, S); },
-  // a painted wooden ceiling board (naqqashi): a rosette, scrolling vines with leaves and buds, gold dots. Repeats both ways
-  naqqashi(g, S) {
-    const B = '#00f', T = '#0f0', R = '#f00', wrap = f => { for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) { g.save(); g.translate(dx * S, dy * S); g.scale(S, S); f(); g.restore(); } };
-    const petal = (l, w, fill) => { g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(w, -l * .3, w * 1.1, -l * .75, 0, -l); g.bezierCurveTo(-w * 1.1, -l * .75, -w, -l * .3, 0, 0); g.fillStyle = fill; g.fill(); };
-    const rosette = (x, y, r, n) => { g.save(); g.translate(x, y); for (let i = 0; i < n; i++) { g.save(); g.rotate(i * Math.PI * 2 / n); petal(r, r * .32, B); petal(r * .7, r * .16, T); g.restore(); } g.beginPath(); g.arc(0, 0, r * .22, 0, 7); g.fillStyle = R; g.fill(); g.beginPath(); g.arc(0, 0, r * .12, 0, 7); g.fillStyle = B; g.fill(); g.restore(); };
-    const leaf = (x, y, a, l) => { g.save(); g.translate(x, y); g.rotate(a); petal(l, l * .3, T); g.lineWidth = .004; g.strokeStyle = B; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -l * .85); g.stroke(); g.restore(); };
-    wrap(() => {
-      rosette(.5, .5, .17, 8); for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) rosette(x, y, .11, 6);
-      for (let q = 0; q < 4; q++) { g.save(); g.translate(.5, .5); g.rotate(q * Math.PI / 2); g.lineWidth = .012; g.strokeStyle = B; g.lineCap = 'round'; g.beginPath(); g.moveTo(.13, -.07); g.bezierCurveTo(.26, -.20, .40, -.02, .30, .12); g.bezierCurveTo(.24, .22, .34, .34, .42, .30); g.stroke();
-        leaf(.22, -.15, -.6, .07); leaf(.33, .02, 1.9, .07); leaf(.28, .20, -2.4, .06); g.beginPath(); g.arc(.43, .30, .018, 0, 7); g.fillStyle = R; g.fill(); for (const [x, y] of [[.18, .30], [.36, -.16]]) { g.beginPath(); g.arc(x, y, .009, 0, 7); g.fillStyle = R; g.fill(); } g.restore(); }
-    });
+  // cobalt on the left half, turquoise on the right: pieces are cut from either
+  plainblue(g, { box }) { box(0, 0, .5, 1, '#00f'); box(.5, 0, .5, 1, '#0f0'); },
+  // cement floor tile: star and flower in the middle, quarter rings at the corners
+  cementflower(g, { at, petal, disc, box, poly, round }, c) {
+    box(0, 0, 1, 1, c[0]); for (const [x, y] of SIDES) at(x, y, 0, () => { poly([[-.17, 0], [0, -.17], [.17, 0], [0, .17]], c[2]); poly([[-.10, 0], [0, -.10], [.10, 0], [0, .10]], c[1]); disc(0, 0, .035, c[0]); });
+    for (const [x, y] of CORNERS) at(x, y, 0, () => { disc(0, 0, .335, c[1]); disc(0, 0, .285, c[0]); disc(0, 0, .245, c[3]); round(8, () => petal(.215, .058, c[0]), Math.PI / 8); disc(0, 0, .07, c[4]); });
+    at(.5, .5, 0, () => { const sq = (r, q) => round(2, () => poly([[-r, -r], [r, -r], [r, r], [-r, r]], q), Math.PI / 8); round(8, () => { petal(.345, .085, c[1]); }, Math.PI / 8); sq(.200, c[1]); sq(.180, c[5]); round(8, i => petal(.205, .062, i % 2 ? c[4] : c[1])); disc(0, 0, .055, c[0]); disc(0, 0, .034, c[2]); });
   },
-  // Portuguese tile: a quarter of a large flower at each corner, so four tiles make one flower, and a small star in the middle.
-  // Blue = cobalt, green = yellow (c2), red = light blue (c5)
-  azulejo(g, S) {
-    const B = '#00f', Y = '#0f0', L = '#f00', wrap = f => { for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) { g.save(); g.translate(dx * S, dy * S); g.scale(S, S); f(); g.restore(); } };
-    const lobe = (r, w, fill) => { g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(w, -r * .2, w * 1.2, -r * .9, 0, -r); g.bezierCurveTo(-w * 1.2, -r * .9, -w, -r * .2, 0, 0); g.fillStyle = fill; g.fill(); };
-    wrap(() => {
-      for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { g.save(); g.translate(x, y); for (let i = 0; i < 8; i++) { g.save(); g.rotate(i * Math.PI / 4 + Math.PI / 8); lobe(.42, .13, B); lobe(.33, .08, L); g.restore(); } g.beginPath(); g.arc(0, 0, .12, 0, 7); g.fillStyle = B; g.fill(); g.beginPath(); g.arc(0, 0, .085, 0, 7); g.fillStyle = Y; g.fill(); g.restore(); }
-      g.save(); g.translate(.5, .5); for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * Math.PI / 2); lobe(.13, .05, B); g.restore(); g.save(); g.rotate(i * Math.PI / 2 + Math.PI / 4); g.lineWidth = .01; g.strokeStyle = B; g.beginPath(); g.moveTo(0, -.06); g.lineTo(0, -.17); g.stroke(); g.beginPath(); g.arc(0, -.19, .016, 0, 7); g.fillStyle = Y; g.fill(); g.restore(); } g.beginPath(); g.arc(0, 0, .03, 0, 7); g.fillStyle = Y; g.fill(); g.restore();
-    });
+  // its border tile: a vine between two lines, the wall is at the bottom of the drawing
+  cementborder(g, { at, petal, line, disc, box }, c) {
+    box(0, 0, 1, 1, c[0]); box(0, .84, 1, .16, c[1]); box(0, .765, 1, .035, c[4]); box(0, .05, 1, .10, c[1]); box(0, .185, 1, .022, c[4]);
+    line(.034, c[1], () => { g.moveTo(-.1, .48 - .12 * Math.sin(-.2 * Math.PI)); for (let x = -.1; x <= 1.1; x += .02) g.lineTo(x, .48 - .12 * Math.sin(x * 2 * Math.PI)); });
+    for (const [x, y, s] of [[.25, .36, 1], [.75, .60, -1]]) for (const X of [x - 1, x, x + 1]) at(X, y, s > 0 ? Math.PI : 0, () => { for (const r of [-.95, 0, .95]) at(0, .04, r, () => petal(.20, .062, r ? c[3] : c[4])); disc(0, .03, .035, c[2]); });
+    for (const x of [0, .5, 1]) for (const s of [-1, 1]) at(x, .48, (x === .5 ? 1 : -1) * s * .5 + (s < 0 ? Math.PI : 0), () => petal(.15, .045, c[2]));
   },
-  // border strip for the panel: a blue band with a twisted ribbon and yellow beads, one repeat = one tile long
-  azulejoBorder(g, S) {
-    const box = (y, h, c) => { g.fillStyle = c; g.fillRect(0, y * S, S, h * S); }; box(.04, .07, '#00f'); box(.89, .07, '#00f');
-    g.save(); g.scale(S, S); g.lineWidth = .05; for (const [c, ph] of [['#00f', 0], ['#f00', Math.PI]]) { g.strokeStyle = c; g.beginPath(); for (let i = -2; i <= 102; i++) { const x = i / 100, y = .5 + .2 * Math.sin(x * Math.PI * 4 + ph); i === -2 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); }
-    for (let i = 0; i < 4; i++) { const x = (i + .5) / 4; g.beginPath(); g.arc(x, .5, .045, 0, 7); g.fillStyle = '#0f0'; g.fill(); } g.restore();
+  // Portuguese carpet of the 17th century: two by two tiles make one repeat
+  azulejo(g, { at, petal, line, disc, box, round }, c) {
+    box(0, 0, 1, 1, c[0]); const ring = (r, w, q) => line(w, q, () => { for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; g.moveTo(Math.cos(a - 1.95) * r + Math.cos(a) * r * .72, Math.sin(a - 1.95) * r + Math.sin(a) * r * .72); g.arc(Math.cos(a) * r * .72, Math.sin(a) * r * .72, r, a - 1.95, a + 1.95); } });
+    for (const [x, y] of [[.5, .5], ...CORNERS]) at(x, y, x === .5 ? 0 : Math.PI / 4, () => {
+      const m = x === .5, R = m ? .185 : .150; ring(R, .030, c[1]); ring(R, .014, m ? c[2] : c[5]);
+      round(4, () => { petal(R * 1.42, R * .42, c[1]); petal(R * 1.30, R * .31, m ? c[3] : c[2]); line(.007, c[1], () => { g.moveTo(0, -R * .35); g.lineTo(0, -R * 1.12); }); }, m ? Math.PI / 4 : 0);
+      round(4, () => { petal(R * 1.02, R * .30, c[1]); petal(R * .92, R * .20, m ? c[2] : c[5]); }, m ? 0 : Math.PI / 4); disc(0, 0, R * .30, c[1]); disc(0, 0, R * .22, m ? c[0] : c[2]); disc(0, 0, R * .10, c[1]); });
+    for (const [x, y] of SIDES) for (let i = 0; i < 4; i++) at(x, y, i * Math.PI / 2 + Math.PI / 4, () => { line(.012, c[1], () => { g.moveTo(0, 0); g.bezierCurveTo(.02, -.05, .05, -.07, .03, -.12); }); petal(.105, .034, c[3]); }), disc(x, y, .024, c[2]);
   },
-  // a cement tile with colours set into its face: a four-petal flower in the middle and quarter circles at the corners,
-  // so four tiles make rings. Blue = c1, green = c2, red = c5
-  cementflower(g, S) {
-    const A = '#00f', O = '#0f0', E = '#f00', wrap = f => { for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) { g.save(); g.translate(dx * S, dy * S); g.scale(S, S); f(); g.restore(); } };
-    wrap(() => {
-      for (const [x, y] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { g.beginPath(); g.arc(x, y, .36, 0, 7); g.fillStyle = A; g.fill(); g.beginPath(); g.arc(x, y, .28, 0, 7); g.fillStyle = '#000'; g.fill(); g.beginPath(); g.arc(x, y, .20, 0, 7); g.fillStyle = E; g.fill(); g.beginPath(); g.arc(x, y, .09, 0, 7); g.fillStyle = O; g.fill(); }
-      g.save(); g.translate(.5, .5); for (let i = 0; i < 4; i++) { g.save(); g.rotate(i * Math.PI / 2); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(.09, -.05, .09, -.17, 0, -.22); g.bezierCurveTo(-.09, -.17, -.09, -.05, 0, 0); g.fillStyle = O; g.fill(); g.restore(); g.save(); g.rotate(i * Math.PI / 2 + Math.PI / 4); g.beginPath(); g.moveTo(0, -.08); g.lineTo(.03, -.13); g.lineTo(0, -.18); g.lineTo(-.03, -.13); g.closePath(); g.fillStyle = A; g.fill(); g.restore(); } g.beginPath(); g.arc(0, 0, .045, 0, 7); g.fillStyle = A; g.fill(); g.restore();
-    });
+  // its frame: a scroll between two dark lines, one tile long
+  azulejoBorder(g, { at, petal, line, disc, box }, c) {
+    box(0, 0, 1, 1, c[0]); for (const y of [.04, .84]) { box(0, y, 1, .12, c[1]); box(0, y + .045, 1, .030, c[2]); }
+    line(.050, c[1], () => { for (let x = -.1; x <= 1.12; x += .02) g.lineTo(x, .5 - .13 * Math.sin(x * 2 * Math.PI)); }); line(.018, c[5], () => { for (let x = -.1; x <= 1.12; x += .02) g.lineTo(x, .5 - .13 * Math.sin(x * 2 * Math.PI)); });
+    for (const [x, y, s] of [[.25, .56, 1], [.75, .44, 0]]) at(x, y, s * Math.PI, () => { for (const r of [-1.1, 0, 1.1]) at(0, 0, r, () => { petal(.23, .075, c[1]); petal(.19, .050, r ? c[3] : c[2]); }); disc(0, 0, .045, c[1]); disc(0, 0, .026, c[2]); });
   },
-  // the border tiles round a cement tile floor: bands along the length with half flowers between them, one repeat = one tile long
-  cementborder(g, S) {
-    const box = (y, h, c) => { g.fillStyle = c; g.fillRect(0, y * S, S, h * S); }; box(0, .14, '#00f'); box(.86, .14, '#00f'); box(.18, .035, '#0f0'); box(.785, .035, '#0f0');
-    g.save(); g.scale(S, S); for (const x of [0, .5, 1]) { g.beginPath(); g.arc(x, .5, .2, 0, 7); g.fillStyle = '#f00'; g.fill(); for (let i = 0; i < 4; i++) { g.save(); g.translate(x, .5); g.rotate(i * Math.PI / 2 + Math.PI / 4); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(.05, -.03, .05, -.1, 0, -.15); g.bezierCurveTo(-.05, -.1, -.05, -.03, 0, 0); g.fillStyle = '#00f'; g.fill(); g.restore(); } g.beginPath(); g.arc(x, .5, .035, 0, 7); g.fillStyle = '#0f0'; g.fill(); } g.restore();
+  // one painted ceiling panel: a flower in the middle, vines to the corners, a gold line round it
+  naqqashi(g, { at, petal, line, disc, box, round }, c) {
+    box(0, 0, 1, 1, c[4]); box(.045, .045, .91, .91, c[0]); for (const [q, w, l] of [[.070, .016, c[4]], [.105, .008, c[1]]]) { g.strokeStyle = l; g.lineWidth = w; g.strokeRect(q, q, 1 - 2 * q, 1 - 2 * q); }
+    const bloom = (R, a, b) => { round(8, () => { petal(R, R * .40, c[1]); petal(R * .86, R * .30, a); petal(R * .5, R * .14, b); }); disc(0, 0, R * .26, c[4]); disc(0, 0, R * .13, c[3]); };
+    for (let i = 0; i < 4; i++) at(.5, .5, i * Math.PI / 2, () => {
+      line(.012, c[5], () => { g.moveTo(.09, -.09); g.bezierCurveTo(.12, -.24, .30, -.16, .285, -.285); g.moveTo(.16, -.20); g.bezierCurveTo(.10, -.30, .02, -.26, 0, -.335); g.moveTo(.20, -.16); g.bezierCurveTo(.30, -.10, .26, -.02, .335, 0); });
+      for (const [x, y, r, l, q] of [[.135, -.215, -.7, .085, c[5]], [.215, -.135, 2.2, .085, c[5]], [.09, -.285, .5, .075, c[2]], [.285, -.09, 1.1, .075, c[2]], [.235, -.235, -.5, .07, c[5]], [.235, -.235, 2.1, .07, c[5]], [.045, -.29, -1.2, .06, c[5]], [.29, -.045, 2.8, .06, c[5]]]) at(x, y, r, () => petal(l, l * .36, q));
+      at(.285, -.285, 0, () => bloom(.082, c[3], c[1])); at(0, -.335, 0, () => bloom(.052, c[2], c[1])); });
+    at(.5, .5, 0, () => { bloom(.185, c[3], c[4]); round(8, () => at(0, -.185, 0, () => disc(0, 0, .013, c[4])), Math.PI / 8); });
   },
 };
 
@@ -246,7 +251,7 @@ function Baker(renderer) {
         void main(){ vec2 p=vP, x=vP*uT; vec3 a=c0; float h=0., r=.8, k=.5; ${R.gl}
           if(uPass==0) gl_FragColor=vec4(sqrt(clamp(a,0.,1.)),clamp(k,0.,1.)); else { float q=clamp((h+.008)/.016,0.,1.)*65535., hi=floor(q/256.); gl_FragColor=vec4(hi/255.,(q-hi*256.)/255.,clamp(r,.03,1.),1.); } }` });
       const u = sh.uniforms; u.uT.value = tile; R.c.forEach((c, i) => u['c' + i].value.copy(lin(spec.c?.[i] || c || spec.c?.[0] || R.c[0]))); K.forEach(n => u['k_' + n].value = spec.k?.[n] ?? R.k[n]);
-      if (spec.pat) u.uPat.value = drawings[spec.pat] ??= (() => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 1024; g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024); PATTERN[spec.pat](g, 1024); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; })();
+      if (spec.pat) { u.k_own.value = PATTERN[spec.pat].length > 2 ? 1 : 0; u.uPat.value = drawings[spec.pat + spec.c] ??= (() => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 1024; g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024); g.scale(1024, 1024); PATTERN[spec.pat](g, pen(g), R.c.map((q, i) => spec.c?.[i] || q)); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t; })(); }
       const A = target(px, true), Hm = target(px, false), Nm = target(px, true);
       u.uPass.value = 0; run(sh, A); u.uPass.value = 1; run(sh, Hm); shade.uniforms.tH.value = Hm.texture; shade.uniforms.uM.value = tile / px; shade.uniforms.uPx.value = px; run(shade, Nm); Hm.dispose();
       e = { key, uses: 1, tile, bytes: px * px * 4 * 2 * 1.33, material: surfaceMaterial(A.texture, Nm.texture, tile, spec, !!R.metal), free() { if (--e.uses <= 0) { A.dispose(); Nm.dispose(); e.material.dispose(); kept.delete(key); } } };

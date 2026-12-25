@@ -1,6 +1,6 @@
 # Handoff: dream house, Stage 1 (materials library)
 
-Work branch: `duet-work`, made from `stage-1-materials` on 25 Dec 2026. **Never push to `main` or to `stage-1-materials` from this work.** The repo was empty, so GitHub shows `stage-1-materials` as the default branch.
+Work branch: `verify-duet`, made from `duet-work` on 25 Dec 2026 to check that work and fix it. **Never push to `main` or to `stage-1-materials`, and never merge: the supervisor decides that.** The repo was empty, so GitHub shows `stage-1-materials` as the default branch.
 
 Last updated: 25 Dec 2026. This file is updated with every push.
 
@@ -36,6 +36,13 @@ A dream house designed in 3D, in two stages.
 | `test.js` | Checks the data. Run it after every change |
 | `dev/` | Test tools only, not part of the page |
 | `STAGE1.md` | The Stage 1 summary, 5 combinations for Rawalpindi and 12 questions for the owner |
+
+## Check of `duet-work` (in progress on `verify-duet`)
+
+- Seen in a real browser: all 79 materials open in both views, one page error (the insect mesh was invisible; fixed).
+- Eleven builders replaced with better versions (floor, topping, rubble, laced, cutbrick, footing, rammed, jaliwall, steps, vault, tilepanel) and the six tile drawings are back in full colour.
+- Rust: a setting of 0.15 painted 28% of the metal, 0.3 painted 52%. Now the setting is the real share.
+- `dev/checkall.js` is much stricter: it also finds floating parts, faces that point backwards (invisible in the room), parts under the table and pieces cut off by the camera. Run `await checkAll()` in `dev/sheet.html`. First run: 133 problems, now being fixed.
 
 ## Done
 

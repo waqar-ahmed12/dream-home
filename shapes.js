@@ -51,11 +51,12 @@ function sheet(f, na, nb, uv) {
 function prism(poly, h, o = {}) {
   const { r = .004, bump = 0, bf = 20, seed = 0, side = true } = o, n = poly.length, s = { p: [], u: [], i: [] }; let ax = 0, az = 0; for (const q of poly) { ax += q[0] / n; az += q[1] / n; }
   let area = 0; poly.forEach((q, i) => { const t = poly[(i + 1) % n]; area += q[0] * t[1] - t[0] * q[1]; }); if (area > 0) poly = [...poly].reverse();   // so that the top looks up
-  const size = Math.min(...poly.map(q => Math.hypot(q[0] - ax, q[1] - az))) || .001, ring = (inset, y, top) => { const b = s.p.length / 3, f = 1 - Math.min(.98, inset / size); let L = 0; poly.forEach((q, i) => { const x = ax + (q[0] - ax) * f, z = az + (q[1] - az) * f; s.p.push(x, y + (top && bump ? bump * fbm3(x * bf + seed, seed * 3.3, z * bf) : 0), z); if (top) s.u.push(x, z); else { s.u.push(L, y); const t = poly[(i + 1) % n]; L += Math.hypot(t[0] - q[0], t[1] - q[1]); } }); return b; };
+  const nrm = poly.map((q, i) => { const e = poly[(i + 1) % n], a = e[0] - q[0], b = e[1] - q[1], l = Math.hypot(a, b) || 1; return [-b / l, a / l]; }), size = Math.min(...poly.map((q, i) => Math.abs((ax - q[0]) * nrm[i][0] + (az - q[1]) * nrm[i][1]))) || .001, sgn = Math.sign((ax - poly[0][0]) * nrm[0][0] + (az - poly[0][1]) * nrm[0][1]) || 1;
+  const ring = (inset, y, top, f = 1) => { const b = s.p.length / 3, d = Math.min(inset, size * .9) * sgn; let L = 0; poly.forEach((q, i) => { const A = nrm[(i + n - 1) % n], B = nrm[i], m = d / Math.max(.35, 1 + A[0] * B[0] + A[1] * B[1]), x = ax + (q[0] + (A[0] + B[0]) * m - ax) * f, z = az + (q[1] + (A[1] + B[1]) * m - az) * f; s.p.push(x, y + (top && bump ? bump * fbm3(x * bf + seed, seed * 3.3, z * bf) : 0), z); if (top) s.u.push(x, z); else { s.u.push(L, y); const t = poly[(i + 1) % n]; L += Math.hypot(t[0] - q[0], t[1] - q[1]); } }); return b; };
   const join = (a, b) => { for (let i = 0; i < n; i++) { const j = (i + 1) % n; s.i.push(a + i, a + j, b + i, a + j, b + j, b + i); } };
   if (side) join(ring(0, 0), ring(0, h - r));
   let last = ring(0, h - r, 1); const steps = DETAIL > .7 ? [[.3, .55], [.65, .88], [1, 1]] : [[1, 1]]; for (const [a, b] of steps) { const q = ring(r * a * a, h - r + r * b, 1); join(last, q); last = q; }
-  for (const f of bump && size > .03 ? [.35, .7] : [.55]) { const q = ring(size * f, h, 1); join(last, q); last = q; }
+  for (const f of bump && size > .03 ? [.68, .35] : [.5]) { const q = ring(r, h, 1, f); join(last, q); last = q; }
   const c = s.p.length / 3; s.p.push(ax, h + (bump ? bump * fbm3(ax * bf + seed, seed * 3.3, az * bf) : 0), az); s.u.push(ax, az); for (let i = 0; i < n; i++) s.i.push(last + i, last + (i + 1) % n, c); return normals(s);
 }
 // a round rod along a line of points. r a number or r(t); flat squashes it
@@ -142,7 +143,8 @@ const torn = (hi, lo, at, soft, seed, rough = .05) => a => { const x = a < 0 ? -
 const chaikin = (p, n = 1) => { for (; n--;) p = p.flatMap((q, i) => { const t = p[(i + 1) % p.length]; return [[q[0] * .75 + t[0] * .25, q[1] * .75 + t[1] * .25], [q[0] * .25 + t[0] * .75, q[1] * .25 + t[1] * .75]]; }); return p; };
 // Split a rectangle w x h into cells round the points, with a gap between them
 function cells(w, h, pts, gap, even = 1, stretch = 1) {
-  const near = (relax) => pts.map((s, i) => { let P = [[0, 0], [w, 0], [w, h], [0, h]]; for (let j = 0; j < pts.length; j++) { if (j === i) continue; const t = pts[j], nx = (t[0] - s[0]) / stretch / stretch, ny = t[1] - s[1], L = Math.hypot(nx, ny); if (L > (relax ? 9 : 9)) continue; const m = ((t[0] + s[0]) / 2) * nx + ((t[1] + s[1]) / 2) * ny - (relax ? 0 : gap / 2 * L), o = []; for (let a = 0; a < P.length; a++) { const A = P[a], B = P[(a + 1) % P.length], da = A[0] * nx + A[1] * ny - m, db = B[0] * nx + B[1] * ny - m; if (da <= 0) o.push(A); if (da * db < 0) { const q = da / (da - db); o.push([mix(A[0], B[0], q), mix(A[1], B[1], q)]); } } P = o; if (!P.length) break; } return P; });
+  const far = 6 * Math.sqrt(w * h / pts.length) + gap;
+  const near = (relax) => pts.map((s, i) => { let P = [[0, 0], [w, 0], [w, h], [0, h]]; for (let j = 0; j < pts.length; j++) { if (j === i) continue; const t = pts[j], nx = (t[0] - s[0]) / stretch / stretch, ny = t[1] - s[1], L = Math.hypot(nx, ny); if (L > far) continue; const m = ((t[0] + s[0]) / 2) * nx + ((t[1] + s[1]) / 2) * ny - (relax ? 0 : gap / 2 * L), o = []; for (let a = 0; a < P.length; a++) { const A = P[a], B = P[(a + 1) % P.length], da = A[0] * nx + A[1] * ny - m, db = B[0] * nx + B[1] * ny - m; if (da <= 0) o.push(A); if (da * db < 0) { const q = da / (da - db); o.push([mix(A[0], B[0], q), mix(A[1], B[1], q)]); } } P = o; if (!P.length) break; } return P; });
   while (even-- > 0) pts = near(true).map((P, i) => P.length ? P.reduce((a, q) => [a[0] + q[0] / P.length, a[1] + q[1] / P.length], [0, 0]) : pts[i]); return near(false).filter(P => P.length > 2);
 }
 // Cut an outline [[x, z]...] to a rectangle. Returns the part inside, or null
@@ -157,9 +159,18 @@ const centre = poly => poly.reduce((a, q) => [a[0] + q[0] / poly.length, a[1] + 
 const area2 = poly => Math.abs(poly.reduce((s, q, i) => { const t = poly[(i + 1) % poly.length]; return s + q[0] * t[1] - t[0] * q[1]; }, 0)) / 2;
 // A rectangle l x w turned by a about its centre (x, z), as an outline
 const rect = (x, z, l, w, a = 0) => { const c = Math.cos(a), s = Math.sin(a); return [[-l / 2, -w / 2], [l / 2, -w / 2], [l / 2, w / 2], [-l / 2, w / 2]].map(([u, v]) => [x + u * c - v * s, z + u * s + v * c]); };
-// The outline of a unit, its long sides waved (interlocking pavers): n waves of depth d
-const waved = (l, w, n, d) => { const p = [], m = DETAIL > .7 ? 8 : 4; for (let i = 0; i <= n * m; i++) { const t = i / (n * m); p.push([-l / 2 + l * t, -w / 2 + d * Math.sin(t * n * Math.PI * 2)]); } for (let i = 0; i <= n * m; i++) { const t = 1 - i / (n * m); p.push([-l / 2 + l * t, w / 2 + d * Math.sin(t * n * Math.PI * 2)]); } return p; };
-
+const cutUp = (P, n) => P.flatMap((q, i) => { const e = P[(i + 1) % P.length]; return Array.from({ length: n }, (_, a) => [mix(q[0], e[0], a / n), mix(q[1], e[1], a / n)]); });   // more points along every edge
+// a flat curved bar: part of a ring of radius r, b wide, d thick
+function arc(r, b, a0, a1, d, bevel = .002) { const s = new THREE.Shape(); s.absarc(0, 0, r + b / 2, a0, a1, false); s.absarc(0, 0, r - b / 2, a1, a0, true); s.closePath(); return cutout(s, d, bevel, DETAIL > .7 ? 9 : 5); }
+const star = (R, n = 8, q = .7654) => Array.from({ length: n * 2 }, (_, i) => { const A = i * Math.PI / n, r = i % 2 ? R * q : R; return [Math.cos(A) * r, Math.sin(A) * r]; });
+// One tile, board or stone of a floor: an outline in its own frame, turned by ry, laid at x, z and cut where the floor ends. The top is at y
+function lay(k, slot, poly, t, x, z, ry, area, o = {}) {
+  const c = Math.cos(ry), s = Math.sin(ry), P = clip(poly.map(([a, b]) => [x + a * c + b * s, z - a * s + b * c]), ...area); if (!P || area2(P) < 4e-5) return;
+  const Q = P.map(([a, b]) => [(a - x) * c - (b - z) * s, (a - x) * s + (b - z) * c]); if (o.skin) { k.add('bed', prism(Q, t - o.skin, { r: .0008 }), x, (o.y || 0) - t, z, { ry }); t = o.skin; }   // a thin coloured face on a grey body
+  k.add(slot, prism(Q, t, { r: .001, ...o, seed: k.rand() * 99 }), x, (o.y || 0) - t, z, { ry, c: o.c || k.tint(o.v ?? .1, o.hue ?? .03), uv: o.uv });
+}
+// A 90 degree herringbone of l x w pieces inside a circle R: calls f(x, z, turn) for each
+function herring(l, w, j, R, turn, f) { const n = Math.max(2, Math.round((l + j) / (w + j))), P = (l + j) / n, c = Math.cos(turn), s = Math.sin(turn), m = Math.ceil(R / P) + n; for (let q = -Math.ceil(R / P / n) - 1; q <= Math.ceil(R / P / n) + 1; q++) for (let i = -m; i <= m; i++) for (const [a, b, v] of [[i + 2 * n * q + n / 2, i + .5, 0], [i + n + 2 * n * q + .5, i + 1 - n / 2, 1]]) { const x = a * P, z = b * P; if (Math.hypot(x, z) < R + l) f(x * c + z * s, -x * s + z * c, turn + (v ? 0 : Math.PI / 2)); } }
 // Cut an outline by a convex outline (both [[x, z]...])
 function clipTo(poly, conv) {
   let sgn = 0; conv.forEach((q, i) => { const t = conv[(i + 1) % conv.length]; sgn += q[0] * t[1] - t[0] * q[1]; }); sgn = Math.sign(sgn) || 1;
@@ -252,76 +263,59 @@ const BUILD = {
 
   // Glazed tiles set as a framed panel in a brick wall
   tilepanel(k, L, mode) {
-    const U = L.unit || [L.tile, L.tile, 10], s = U[0] / 1000, th = U[2] / 1000, j = L.joint / 1000,   // a look with only tile (mm) is square; its 10 mm thickness is for the drawing only
-    one = (slot, x, y, z, w, h, o) => { const f = { r: .0016, wob: .0012, wf: 9, len: .05, seed: k.rand() * 9 | 0 }; k.add(slot, rbox(w, h, th, { ...f, faces: 'Z' }), x, y, z, { uv: [s / 2 - 5 * .173 % s, s / 2 - 5 * .091 % s], c: k.tint(.045, .02), ...o }); k.add('body', rbox(w, h, th, { ...f, faces: 'xXyYz' }), x, y, z, o); };
-    if (mode === 'sample') { one('glaze', -.05, th / 2, .085, s, s, { rx: -Math.PI / 2, ry: .18 }); k.within({ x: .02, y: 0, z: -.12, rx: -.30, ry: -.10 }, () => { one('glaze', -.12, s / 2, .0, s, s, {}); one('glaze', .11, s / 2, 0, s, s, {}); }); k.box('timber', .34, .08, .04, .02, .04, -.198, { grain: 'x', ry: -.1 }); one('glaze', .25, th / 2, .10, s, s, { rx: Math.PI / 2, ry: 0, rz: .3 }); return { r: .32, y: .09 }; }
-    const nx = 4, ny = L.rows || 6, p = s + j, w = nx * p, h = ny * p, cx = -.80, y0 = .52, B = .075, [bl, bw, bh] = [.226, .11, .07];
+    const [s, , th] = (L.unit || [L.tile, L.tile, 9]).map(v => v / 1000), j = L.joint / 1000, p = s + j, z = .006, skew = a => k.between(-a, a);
+    const one = (slot, x, y, z, w, h, o, i = 0, q = 0) => { const f = { r: .0016, wob: .0012, wf: 9, len: .05, seed: k.rand() * 9 | 0 }; k.add(slot, rbox(w, h, th, { ...f, faces: 'Z' }), x, y, z, { uv: [(i + .5) * s - .865, (q + .5) * s - .455], c: k.tint(.045, .02), ...o }); k.add('body', rbox(w, h, th, { ...f, faces: 'xXyYz' }), x, y, z, o); };
+    if (mode === 'sample') {
+      k.within({ x: .02, y: 0, z: -.12, rx: -.30, ry: -.10 }, () => { if (L.rows) for (let i = 0; i < 2; i++) for (let q = 0; q < 2; q++) one('glaze', (i - .5) * p, (q + .5) * p, 0, s, s, {}, i, q); else for (const x of [-.12, .11]) one('glaze', x, s / 2, 0, s, s, {}); }); k.box('timber', .34, .08, .04, .02, .04, -.198, { grain: 'x', ry: -.1 });
+      one('glaze', -.08, th / 2, .085, s, s, { rx: -Math.PI / 2, ry: .18 }); one('glaze', .22, th / 2, .10, s, s, { rx: Math.PI / 2, rz: .3 }); return { r: .32, y: .09 };
+    }
+    // a strip of the border drawing, B wide, turned by rz
+    const B = L.rows ? s : .075, edge = (x, y, len, rz) => { const o = { rz, rx: skew(.006), ry: skew(.006), c: k.tint(.045, .02) }, f = { r: .0016, wob: .0010, wf: 9, len: .05, seed: k.rand() * 9 | 0 }, q = rbox(len, B - .004, th, { ...f, faces: 'Z' }), u = q.u.map((v, i) => i % 2 ? (v - .455) / (B - .004) * s + s / 2 : v - .865 + s / 2); k.add('border', { ...q, u }, x, y, z + th / 2 + .004, { ...o, uv: [0, 0] }); k.add('body', rbox(len, B - .004, th, { ...f, faces: 'xXyYz' }), x, y, z + th / 2 + .004, o); };
+    const tiles = (cx, y0, nx, ny) => { for (let i = 0; i < nx; i++) for (let q = 0; q < ny; q++) one('glaze', cx - nx * p / 2 + (i + .5) * p, y0 + (q + .5) * p, z + th / 2 + .002 + k.between(0, .0014), s, s, { rx: skew(.006), ry: skew(.006), rz: skew(.004) }, i, q); };
+    if (L.rows) {                                                        // round a corner, up to the height of a chair back, plaster above
+      const H = 2.02, side = (nx, gap) => { const w = nx * p, y0 = .09; tiles(-w / 2 - gap, y0, nx, L.rows); for (let i = 0; i < nx; i++) edge(-gap - (i + .5) * p, y0 + (L.rows + .5) * p, s, 0); k.box('joint', w, (L.rows + 1) * p + .02, .02, -w / 2 - gap, y0 + (L.rows + 1) * p / 2, z - .008, { r: .002 }); k.box('white', w, y0 + .004, .03, -w / 2 - gap, y0 / 2, z, { r: .004 }); };
+      k.box('white', 1.95, H, .30, -.975, H / 2, -.15, { r: .02, wob: .003, wf: 3, len: .1 }); k.box('white', .30, H, .75, -.15, H / 2, -.60, { r: .02, wob: .003, wf: 3, len: .1 }); side(13, -.012); k.within({ ry: Math.PI / 2 }, () => k.within({ x: 6 * p - .004 }, () => side(6, 0)));
+      return { r: 1.25, y: .86, x: -.55 };
+    }
+    const nx = 4, ny = 6, w = nx * p, h = ny * p, cx = -.80, y0 = .52, [bl, bw, bh] = [.226, .11, .07];
     brickwork(k, { L: bl, W: bw, H: bh, j: .010, bond: 'english', len: 1.95, ret: .62, h: 2.06, unit: { r: .004, wob: .002, chip: .003, wf: 13, len: .10 }, end: .22, slot: 'brick', dirt: .3 });
-    const z = .006; k.box('joint', w + 2 * B + .024, h + 2 * B + .024, .02, cx, y0 + h / 2, z - .008, { r: .002, wob: .001 });
-    for (let i = 0; i < nx; i++) for (let q = 0; q < ny; q++) one('glaze', cx - w / 2 + (i + .5) * p, y0 + (q + .5) * p, z + th / 2 + .002 + k.between(0, .0014), s, s, { rx: k.between(-.006, .006), ry: k.between(-.006, .006), rz: k.between(-.004, .004) });
-    const edge = (x, y, len, rz) => { const o = { rz, rx: k.between(-.006, .006), ry: k.between(-.006, .006), c: k.tint(.045, .02) }, f = { r: .0016, wob: .0010, wf: 9, len: .05, seed: k.rand() * 9 | 0 }, q = rbox(len, B - .004, th, { ...f, faces: 'Z' }), u = q.u.map((v, i) => i % 2 ? (v - 5 * .091) / (B - .004) * s + s / 2 : v - 5 * .173 + s / 2); k.add('border', { ...q, u }, x, y, z + th / 2 + .004, { ...o, uv: [0, 0] }); k.add('body', rbox(len, B - .004, th, { ...f, faces: 'xXyYz' }), x, y, z + th / 2 + .004, o); };
-    for (const y of [y0 - B / 2 - .003, y0 + h + B / 2 + .003]) for (let i = 0; i < nx; i++) edge(cx - w / 2 + (i + .5) * p, y, s, 0); for (const x of [cx - w / 2 - B / 2 - .003, cx + w / 2 + B / 2 + .003]) { for (let q = 0; q < ny; q++) edge(x, y0 + (q + .5) * p, s, Math.PI / 2); for (const y of [y0 - B / 2 - .003, y0 + h + B / 2 + .003]) one('border', x, y, z + th / 2 + .004, B - .004, B - .004, { uv: [.025 - 5 * .173 % s, .10 - 5 * .091 % s] }); }
+    k.box('joint', w + 2 * B + .024, h + 2 * B + .024, .02, cx, y0 + h / 2, z - .008, { r: .002, wob: .001 }); tiles(cx, y0, nx, ny);
+    for (const y of [y0 - B / 2 - .003, y0 + h + B / 2 + .003]) for (let i = 0; i < nx; i++) edge(cx - w / 2 + (i + .5) * p, y, s, 0); for (const x of [cx - w / 2 - B / 2 - .003, cx + w / 2 + B / 2 + .003]) { for (let q = 0; q < ny; q++) edge(x, y0 + (q + .5) * p, s, Math.PI / 2); for (const y of [y0 - B / 2 - .003, y0 + h + B / 2 + .003]) one('border', x, y, z + th / 2 + .004, B - .004, B - .004, { uv: [.025 - .065, .10 - .055] }); }
     return { r: 1.3, y: 1.0, x: -.62 };
   },
 
-  // A floor laid unit by unit: grid, running bond, strips, herringbone, flags, interlocking pavers, small cubes or one coat of mud.
-  // One corner is lifted to show the bed and the base under it. Indoors a wall with skirting stands behind, outdoors an edging
+  // Floors and paving laid from pieces. One corner is left open to show the bed and the base
   floor(k, L, mode) {
-    const [l, w, t] = L.unit.map(v => v / 1000), j = L.joint / 1000, P = L.pattern, out = !!L.outdoor, S = L.surf.unit.s, wood = S === 'wood', st = L.surf.unit;
-    const shape = S === 'brick' ? { r: .004, wob: .0014, chip: .0022, wf: 13, len: .04 } : wood ? { r: .0009, len: .06 } : S === 'concrete' ? { r: .003, wob: .0006, wf: 20, len: .04 } : S === 'glaze' ? { r: .0014, len: .04 } : st.k?.gloss ? { r: .0012, len: .06 } : { r: .003, wob: .0008, wf: 18, len: .05 };
-    const tint = () => k.tint(S === 'brick' ? .12 : wood ? .11 : S === 'stone' ? .07 : .05, S === 'brick' || wood ? .05 : .02), rough = S === 'stone' && !st.k?.gloss ? { bump: P === 'calcada' ? .003 : .0022, bf: P === 'calcada' ? 34 : 9 } : {};
-    const unit = (slot, poly, x, z, a, o = {}) => {                                                 // poly in the unit's own frame (centred), turned by a
-      const c = o.c || tint(), y = -t + (o.dy || 0), isRect = o.l && !o.cut;
-      if (isRect) return k.add(slot, rbox(o.l, t, o.w, { ...shape, seed: k.rand() * 9 | 0, grain: wood ? (o.l >= o.w ? 'x' : 'z') : 'y' }), x, y + t / 2, z, { ry: -a, c, rx: o.rx || 0, rz: o.rz || 0 });
-      k.add(slot, prism(poly, t, { r: shape.r, seed: k.rand() * 50, ...rough, ...o.pr }), x, y, z, { ry: -a, c, ...(o.uv ? { uv: o.uv } : {}) });
-    };
+    const [l, w, th] = L.unit.map(v => v / 1000), j = L.joint / 1000 || 0, pat = L.pattern, wood = L.surf.unit.s === 'wood', bevel = wood ? .0005 : pat === 'grid' ? .0008 : pat === 'bond' ? .004 : pat === 'uni' ? .006 : .005, opt = { r: bevel, v: pat === 'grid' ? .03 : wood ? .13 : .12, hue: wood ? .05 : .035, bump: { flag: .004, herring: wood ? 0 : .002, bond: .0025, calcada: .003 }[pat] || 0, bf: pat === 'calcada' ? 40 : 9 }, one = L.patUv ? { uv: [l / 2, l / 2], skin: .004 } : {};
+    const zig = (() => { const a = .011, e = u => { const q = ((u / .1125) % 1 + 1) % 1; return q < .25 ? a * q * 4 : q < .75 ? a * (2 - q * 4) : a * (q * 4 - 4); }, us = [0, .25, .75, 1, 1.25, 1.75, 2], X = l / 2, Z = w / 2, P = []; for (const q of us) P.push([q * .1125 - X, -Z + e(q * .1125)]); for (const q of [.25, .75]) P.push([X + e(q * .1125), -Z + q * w]); for (const q of [...us].reverse()) P.push([q * .1125 - X, Z + e(q * .1125)]); for (const q of [.75, .25]) P.push([-X + e(q * .1125), -Z + q * w]); const g = 1 - j / w; return P.map(([x, z]) => [x * (1 - j / l), z * g]); })();
+    const shape = pat === 'uni' ? zig : rect(0, 0, wood ? w : l, wood ? l : w);
     if (mode === 'sample') {
-      const cutL = Math.min(l, P === 'strip' ? .42 : .30), cutW = Math.min(w, .30), one = (slot, x, z, a, o = {}) => unit(slot, P === 'uni' ? waved(l, w, 2, .009) : rect(0, 0, cutL, cutW), x, z, a, { l: P === 'uni' ? 0 : cutL, w: cutW, ...o });
-      if (P === 'mud') { k.box('bed', .30, .05, .24, -.02, .025, .0, { r: .02, wob: .006, wf: 8, len: .03 }); const pts = []; for (let i = 0; i < 9; i++) { const A = i / 9 * Math.PI * 2, R = k.between(.10, .14); pts.push([Math.cos(A) * R * 1.2, Math.sin(A) * R]); } k.add('unit', prism(pts, t, { r: .006, bump: .002, bf: 8 }), .02, .05, .02, { ry: .4 }); return { r: .30, y: .06 }; }
-      if (P === 'calcada') { k.within({ y: t }, () => { for (let i = 0; i < 12; i++) { const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [u * l / 2 + k.between(-.006, .006), v * l / 2 + k.between(-.006, .006)]); unit(i % 4 ? 'unit' : 'unitB', q, (i % 4 - 1.5) * .085 + k.between(-.01, .01), (Math.floor(i / 4) - 1) * .085 + k.between(-.01, .01), k.between(-.4, .4), { pr: { r: .006 } }); } }); return { r: .26, y: .05 }; }
-      const gx = (P === 'uni' ? l : cutL) / 2 + .02; k.within({ y: t }, () => { one('unit', -gx, .10, .12); one(L.surf.unitB ? 'unitB' : 'unit', gx, .12, -.10); });
-      k.within({ x: .0, y: 0, z: -.16 }, () => one(L.surf.border ? 'border' : L.surf.edge ? 'edge' : 'unit', 0, 0, .06, { rx: -1.2, dy: cutW / 2 * Math.sin(1.2) + t * Math.cos(1.2) / 2 + t / 2 + .002 }));
-      return { r: .33, y: .08 };
+      const big = [-9, 9, -9, 9], s = Math.min(l, .30), d = Math.min(w, .30);
+      if (pat === 'mud') { k.add('unit', bend(rbox(.34, .036, .26, { r: .008, wob: .006, wf: 9, len: .012, chip: .006 }), (x, y, z) => [x + .02 * noise3(z * 14, 1, 2) * Math.sign(x), y, z + .02 * noise3(x * 14, 3, 4) * Math.sign(z)]), -.05, .018, .04, { ry: .2 }); k.add('unit', rbox(.11, .034, .09, { r: .01, wob: .008, wf: 14, len: .012, chip: .01 }), .22, .017, .10, { ry: .8 }); return { r: .30, y: .03, el: 32 }; }
+      if (pat === 'calcada') { for (let i = 0; i < 6; i++) for (let q = 0; q < 4; q++) lay(k, i + q === 4 || i + q === 5 ? 'unitB' : 'unit', chaikin(rect(0, 0, l * .97, w * .97).map(([x, z]) => [x + k.between(-.005, .005), z + k.between(-.005, .005)])), th, -.14 + i * .058, -.06 + q * .058, k.between(-.08, .08), big, { ...opt, y: th }); lay(k, 'unitB', chaikin(rect(0, 0, l, w)), th, .27, .08, .6, big, { ...opt, y: th }); return { r: .28, y: .03, el: 34 }; }
+      if (wood) { const n = pat === 'strip' ? 4 : 3, q = .34; for (let i = 0; i < n; i++) lay(k, 'unit', rect(0, 0, w, q - (i % 2) * .05), th, .02, .10 - i * (w + j), Math.PI / 2 - .12, big, { ...opt, y: th }); lay(k, 'unit', rect(0, 0, w, .30), th, -.02, .20, Math.PI / 2 + .25, big, { ...opt, y: th }); return { r: .30, y: .03, el: 30 }; }
+      const poly = pat === 'uni' ? zig : rect(0, 0, s, d), t2 = Math.min(th, .06);
+      lay(k, 'unit', poly, th, -.05, .09, .16, big, { ...opt, ...one, y: th }); k.within({ x: .04, y: .004, z: -.10, rx: 1.24, ry: -.14 }, () => { lay(k, L.surf.unitB ? 'unitB' : L.surf.border && !L.patUv ? 'border' : 'unit', poly, t2, 0, -d / 2, 0, big, { ...opt, ...one, y: t2 }); }); k.box('timber', Math.min(.34, s * 1.1), .07, .05, .06, .035, -.215, { grain: 'x', ry: -.14 });
+      return { r: .32, y: .07 };
     }
-    // ---- the floor ----
-    const W = 1.9, D = 1.75, a = -W / 2, b = W / 2, z0 = -D / 2, z1 = D / 2, X1 = b - .48, Z1 = z1 - .42, inner = !out;
-    const bedT = P === 'mud' ? .05 : wood ? (P === 'strip' ? .003 : .004) : out ? .03 : .025, baseT = P === 'mud' ? .12 : wood && P === 'strip' ? .018 : out ? .12 : .07, d = t + bedT + baseT;
-    const lifted = (x, z, slack = 0) => x > X1 - slack + .05 * noise3(z * 9, 1, 0) && z > Z1 - slack + .05 * noise3(x * 9, 2, 0);
-    const layer = (slot, y0, y1, gap, o = {}) => { const xa = X1 + gap, za = Z1 + gap; k.box(slot, xa - a, y1 - y0, D, (a + xa) / 2, (y0 + y1) / 2, 0, { r: .002, len: .1, ...o }); k.box(slot, b - xa, y1 - y0, za - z0, (xa + b) / 2, (y0 + y1) / 2, (z0 + za) / 2, { r: .002, len: .1, ...o }); };
-    layer('base', -d, -t - bedT, .22, P === 'mud' || out ? { wob: .006, wf: 8, r: .01 } : {}); layer('bed', -t - bedT, -t + .0004, .10, { wob: .0012, wf: 14 });
-    const B = (L.border || 0) / 1000, edge = L.surf.edge ? .07 : 0, fx0 = a + B + edge, fx1 = b - B - edge, fz0 = z0 + B + edge, fz1 = z1 - B - edge;
-    if (P !== 'mud') layer('joint', -t, -(out ? .007 : Math.min(.0025, t * .12)), 0);
-    const put = (slot, x, z, ll, ww, ang, X0, X9, Z0, Z9, o = {}) => {                         // one unit, cut to the field
-      const local = o.poly || rect(0, 0, ll, ww), world = local.map(([u, v]) => [x + u * Math.cos(ang) - v * Math.sin(ang), z + u * Math.sin(ang) + v * Math.cos(ang)]), [cx, cz] = centre(world); if (lifted(cx, cz)) return;
-      const inside = world.every(q => q[0] >= X0 - 1e-6 && q[0] <= X9 + 1e-6 && q[1] >= Z0 - 1e-6 && q[1] <= Z9 + 1e-6);
-      if (inside) return unit(slot, local, x, z, ang, { l: o.poly ? 0 : ll, w: ww, ...o });
-      const c = clip(world, X0, X9, Z0, Z9); if (!c || area2(c) < ll * ww * .06) return; const m = centre(c);
-      unit(slot, c.map(q => [(q[0] - m[0]) * Math.cos(ang) + (q[1] - m[1]) * Math.sin(ang), -(q[0] - m[0]) * Math.sin(ang) + (q[1] - m[1]) * Math.cos(ang)]), m[0], m[1], ang, { cut: 1, ...o });
-    };
-    const F = [fx0, fx1, fz0, fz1];
-    if (P === 'grid' || P === 'flag') { const p = l + j, nx = Math.ceil((fx1 - fx0) / p), nz = Math.ceil((fz1 - fz0) / p), sx = fx0 + ((fx1 - fx0) - (nx * p - j)) / 2, sz = fz0 + ((fz1 - fz0) - (nz * p - j)) / 2;
-      for (let i = 0; i < nx; i++) for (let q = 0; q < nz; q++) { const x = sx + i * p + l / 2, z = sz + q * p + l / 2, jit = P === 'flag' ? .004 : 0, o = P === 'flag' ? { dy: k.between(-.002, .002), poly: [[-l / 2, -l / 2], [l / 2, -l / 2], [l / 2, l / 2], [-l / 2, l / 2]].map(([u, v]) => [u + k.between(-.005, .005), v + k.between(-.005, .005)]) } : L.patUv ? { poly: rect(0, 0, l, l), uv: [l / 2, l / 2] } : {};
-        put('unit', x + k.between(-jit, jit), z + k.between(-jit, jit), l, l, P === 'flag' ? k.between(-.01, .01) : L.patUv ? (i + q) % 2 * 0 : 0, ...F, o); } }
-    if (P === 'bond' || P === 'uni') { const pz = w + j, px = l + j, nz = Math.ceil((fz1 - fz0) / pz) + 1;
-      for (let q = 0; q < nz; q++) for (let x = fx0 - (q % 2 ? px / 2 : 0); x < fx1; x += px) { const red = L.surf.unitB && (q < 2 || q >= nz - 3); put(red ? 'unitB' : 'unit', x + l / 2, fz0 + q * pz + w / 2, l, w, 0, ...F, P === 'uni' ? { poly: waved(l, w, 2, .009) } : {}); } }
-    if (P === 'strip') { const pz = w + j; for (let z = fz0 + w / 2; z < fz1 + w / 2; z += pz) { let x = fx0 - k.between(0, l * .8); while (x < fx1) { const ll = k.pick([l, l, l * .55, l * .75, l * .4]); put('unit', x + ll / 2, z, ll - j, w, 0, ...F); x += ll; } } }
-    if (P === 'herring') { const c = Math.SQRT1_2, A = Math.PI / 4, lw = l + j, ww = w + j, cx = (fx0 + fx1) / 2, cz = (fz0 + fz1) / 2, n = Math.ceil(Math.hypot(W, D) / Math.min(ww, lw)) + 4;
-      for (let i = -n; i <= n; i++) for (let m = -Math.ceil(n * ww / lw) - 2; m <= Math.ceil(n * ww / lw) + 2; m++) { const ox = i * ww + m * lw, oz = i * ww - m * lw;
-        for (const [u, v, ll, wd] of [[ox + lw / 2, oz + ww / 2, l, w], [ox + ww / 2, oz + ww + lw / 2, w, l]]) { const X = cx + (u * c - v * c) * 1, Z = cz + (u * c + v * c) * 1; if (Math.abs(X - cx) > W && Math.abs(Z - cz) > D) continue; if (X < fx0 - lw || X > fx1 + lw || Z < fz0 - lw || Z > fz1 + lw) continue; put('unit', X, Z, ll, wd, A, ...F); } } }
-    if (P === 'calcada') { const p = l + j; for (let z = fz0 + l / 2; z < fz1 + l / 2; z += p) for (let x = fx0 + l / 2 + (Math.round(z / p) % 2) * p / 2; x < fx1 + l / 2; x += p * k.between(.96, 1.04)) { const wv = z - .16 * Math.sin((x - a) * Math.PI * 2 / .95), band = ((wv % .52) + .52) % .52 < .17, q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [u * l / 2 + k.between(-.007, .005), v * l / 2 + k.between(-.007, .005)]);
-      put(band ? 'unitB' : 'unit', x + k.between(-.004, .004), z + k.between(-.004, .004), l, l, k.between(-.25, .25), ...F, { poly: q, dy: k.between(-.0025, .0015) }); } }
-    if (P === 'mud') { const pts = []; for (let i = 0; i <= 40; i++) { const u = i / 40; if (u < .25) pts.push([mix(a, b, u * 4), z0]); else if (u < .45) pts.push([b, mix(z0, Z1 - .05, (u - .25) / .2)]); else if (u < .7) { const s = (u - .45) / .25; pts.push([mix(b, X1 - .05, s) + .03 * noise3(s * 9, 4, 0), mix(Z1 - .05, z1, s) + .03 * noise3(s * 9, 5, 0)]); } else if (u < .85) pts.push([mix(X1 - .05, a, (u - .7) / .15), z1]); else pts.push([a, mix(z1, z0, (u - .85) / .15)]); }
-      k.add('unit', prism(pts, t, { r: .012, bump: .004, bf: 3, seed: 5 }), 0, -t, 0, { c: [1, 1, 1] }); k.box('wall', W + .1, .55, .32, 0, .275 - .01, z0 - .16, { r: .05, wob: .012, wf: 4, len: .05 }); }
-    if (B && L.surf.border) { const pieces = []; for (let x = a; x < b - 1e-3; x += (P === 'grid' ? l : .6) + j) pieces.push(['x', x]); const bl = L.patUv ? l : Math.min(.6, l * 2 || .6), p = bl + j;   // the border: a strip round the field, of the border stone or tiles
-      for (const [Z, ZZ] of [[z0, z0 + B], [z1 - B, z1]]) for (let x = a; x < b; x += p) put('border', x + bl / 2, (Z + ZZ) / 2, bl, B - j, 0, a, b, Z, ZZ, L.patUv ? { poly: rect(0, 0, bl, B - j), uv: [bl / 2, (B - j) / 2] } : {});
-      for (const [X, XX] of [[a, a + B], [b - B, b]]) for (let z = z0 + B + j; z < z1 - B; z += p) put('border', (X + XX) / 2, z + bl / 2, bl, B - j, Math.PI / 2, X, XX, z0 + B, z1 - B, L.patUv ? { poly: rect(0, 0, bl, B - j), uv: [bl / 2, (B - j) / 2] } : {}); }
-    if (edge) { const [el, ew, eh] = [w, t, l]; for (const [x0, x9, z, along] of [[a, b, z0 + edge / 2, 'x'], [a, b, z1 - edge / 2, 'x']]) for (let x = x0 + .005; x < x9; x += ew + j) { if (lifted(x, z)) continue; k.add('edge', rbox(ew, eh, el, { ...shape, seed: k.rand() * 9 | 0 }), x + ew / 2, -eh / 2 + .001, z, { c: tint() }); }
-      for (const x of [a + edge / 2, b - edge / 2]) for (let z = z0 + edge + .005; z < z1 - edge; z += ew + j) { if (lifted(x, z)) continue; k.add('edge', rbox(el, eh, ew, { ...shape, seed: k.rand() * 9 | 0 }), x, -eh / 2 + .001, z + ew / 2, { c: tint() }); } }
-    if (inner) {                                                                                       // the room: a wall on two sides, with a skirting
-      k.box('white', W + .115, 1.05, .115, -.0575, .525, z0 - .0575, { r: .004, wob: .0015, wf: 3 }); k.box('white', .115, .8, D, a - .0575, .40, 0, { r: .004, wob: .0015, wf: 3 });
-      const sh = (L.skirting || 0) / 1000; if (sh) { const sl = L.skirtWood ? 'skirt' : L.surf.border ? 'border' : 'unit', th = L.skirtWood ? .016 : Math.min(.012, t); k.box(sl, W, sh, th, 0, sh / 2, z0 + th / 2, { r: .0015, grain: 'x', c: tint() }); k.box(sl, th, sh, D - th, a + th / 2, sh / 2, th / 2, { r: .0015, grain: 'z', c: tint() }); }
-    }
-    return { r: 1.12, y: .12, x: 0, el: 30, sunk: Math.max(0, d - .14) + .06 };
+    const big = L.patUv ? l + j : 0, W = big ? 9 * big : 1.9, D = big ? 8 * big : 1.75, a = -W / 2, b = W / 2, z0 = -D / 2, z1 = D / 2, B = (L.border || 0) / 1000, bed = pat === 'strip' ? .003 : .032, y1 = -th - bed, cx = pat === 'grid' && !big ? a + B + Math.floor((W - B - .42) / (l + j)) * (l + j) : b - .46, cz = pat === 'grid' && !big ? z0 + B + Math.floor((D - B - .38) / (w + j)) * (w + j) : z1 - .42, open = (x, z) => x > cx && z > cz, all = [a, b, z0, z1], inner = [a + B, b - B, z0 + B, z1 - B];
+    const flat = (slot, X0, X1, Z0, Z1, Y0, Y1, o) => X1 > X0 && Z1 > Z0 && k.box(slot, X1 - X0, Y1 - Y0, Z1 - Z0, (X0 + X1) / 2, (Y0 + Y1) / 2, (Z0 + Z1) / 2, { r: .002, len: .08, wob: .0008, wf: 12, ...o }), ell = (slot, X, Z, Y0, Y1, o) => { flat(slot, a, X, z0, z1, Y0, Y1, o); flat(slot, X, b, z0, Z, Y0, Y1, o); };
+    flat('base', a, b, z0, z1, -.2, y1, { wob: .006, wf: 14, r: .006, len: .05 }); ell('bed', b - .20, z1 - .18, y1, -th + .001, { wob: .0016 }); if (j && pat !== 'mud') ell('joint', cx - .01, cz - .01, -th, pat === 'grid' || wood ? -.0006 : -.004, { wob: pat === 'grid' || wood ? 0 : .0012 });
+    const put = (slot, P, x, z, ry, area, o) => { if (!open(x, z)) lay(k, slot, P, th, x, z, ry, area, { ...opt, ...o, y: (o?.y || 0) + (pat === 'grid' || wood ? 0 : k.between(-.0015, .0010)) }); };
+    if (pat === 'grid') { for (let x = inner[0] + l / 2, i = 0; x - l / 2 < inner[1] - .001; x += l + j, i++) for (let z = inner[2] + w / 2; z - w / 2 < inner[3] - .001; z += w + j) put('unit', shape, x, z, big ? 0 : (k.rand() * 2 | 0) * Math.PI, inner, one);
+      if (big) { for (let i = 0; i < 9; i++) for (let q = 0; q < 8; q++) if (i % 8 === 0 || q % 7 === 0) { const c = i % 8 === 0 && q % 7 === 0; put(c ? 'unit' : 'border', shape, a + (i + .5) * big, z0 + (q + .5) * big, c ? 0 : q === 0 ? 0 : q === 7 ? Math.PI : i === 0 ? Math.PI / 2 : -Math.PI / 2, all, one); } }
+      else { const g = j; for (const [x, z, p, q] of [[0, z0 + B / 2, W, B - g], [a + B / 2, 0, B - g, D - 2 * B], [b - B / 2, (z0 + cz) / 2, B - g, cz - z0 - 2 * B], [(a + cx) / 2, z1 - B / 2, cx - a, B - g]]) lay(k, 'border', rect(0, 0, p, q), th, x, z, 0, all, { ...opt, r: .0008 }); } }
+    if (pat === 'uni') for (let r = 0, z = z0; z < z1 + w; z += w, r++) for (let x = a - (r % 2) * l / 2; x < b + l; x += l) put(r % 5 === 2 ? 'unitB' : 'unit', shape, x, z, 0, all);
+    if (pat === 'bond') for (let r = 0, z = z0 + w / 2; z < z1 + w; z += w + j, r++) for (let x = a + (r % 2 ? 0 : l / 2); x < b + l; x += l + j) put('unit', shape, x, z, 0, all);
+    if (pat === 'strip') for (let r = 0, z = z0 + w / 2; z < z1 + w; z += w + j, r++) for (let x = a - k.between(0, .6); x < b;) { const q = k.between(.55, l), m = x + q / 2; if (z < cz) lay(k, 'unit', rect(0, 0, w, q), th, m, z, Math.PI / 2, all, opt); else lay(k, 'unit', rect(0, 0, w, q), th, m, z, Math.PI / 2, [a, cx + (r % 3) * .05, z0, z1], opt); x += q + j; }
+    if (pat === 'herring') { const E = L.surf.edge ? w + j : B, F = [a + E, b, z0 + E, z1]; herring(l, w, j, 1.4, Math.PI / 4, (x, z, ry) => put('unit', wood ? shape : rect(0, 0, w, l), x, z, ry, F)); if (L.surf.edge) { for (let x = a + l / 2; x < b + l; x += l + j) put('edge', rect(0, 0, l, w), x, z0 + w / 2, 0, all); for (let z = z0 + E + l / 2; z < z1 + l; z += l + j) put('edge', rect(0, 0, w, l), a + w / 2, z, 0, all); } else { lay(k, 'border', rect(0, 0, B - j, W), th, 0, z0 + B / 2, Math.PI / 2, all, opt); lay(k, 'border', rect(0, 0, B - j, D - B), th, a + B / 2, B / 2, 0, all, opt); } }
+    if (pat === 'flag') { const m = .1525, nx = 12, nz = 11, used = new Set(), sizes = [[4, 4], [6, 4], [4, 6], [4, 3], [3, 4], [4, 2], [2, 4], [3, 3], [2, 3], [3, 2], [2, 2]]; const fits = (x, z, p, q) => { if (x + p > nx || z + q > nz) return 0; for (let i = 0; i < p; i++) for (let e = 0; e < q; e++) if (used.has((x + i) + ',' + (z + e))) return 0; const right = nx - x - p, down = nz - z - q; return right !== 1 && down !== 1; };
+      for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) { if (used.has(x + ',' + z)) continue; const ok = sizes.filter(([p, q]) => fits(x, z, p, q)), [p, q] = ok.length ? ok[Math.min(ok.length - 1, k.rand() * k.rand() * ok.length | 0)] : [1, 1]; for (let i = 0; i < p; i++) for (let e = 0; e < q; e++) used.add((x + i) + ',' + (z + e)); const X = -nx * m / 2 + (x + p / 2) * m, Z = -nz * m / 2 + (z + q / 2) * m; put('unit', chaikin(rect(0, 0, p * m - j, q * m - j).flatMap((A, i, R) => { const C = R[(i + 1) % 4]; return [A, [mix(A[0], C[0], .04), mix(A[1], C[1], .04)], [mix(A[0], C[0], .96), mix(A[1], C[1], .96)]]; }), 0), X, Z, 0, all, { v: .16, hue: .05 }); } }
+    if (pat === 'calcada') { const pts = [], s = l + j; for (let r = 0, z = s / 2; z < D; z += s, r++) for (let x = (r % 2 ? .5 : 1) * s; x < W; x += s) pts.push([x + k.between(-.16, .16) * s, z + k.between(-.14, .14) * s]); for (const P of cells(W, D, pts, j, 0)) { const m = centre(P), x = a + m[0], z = z0 + m[1], v = (z + .19 * Math.sin(x * 4.6) + 1.02) / .58, dark = v - Math.floor(v) < .42; put(dark ? 'unitB' : 'unit', P.map(q => [q[0] - m[0], q[1] - m[1]]), x, z, 0, all, { r: .007 }); } }
+    if (pat === 'mud') k.add('unit', sheet((u, v) => { const x = mix(a, b, u), z = mix(z1, z0, v), n = fbm3(x * 2.2, z * 2.2, 4), e = .04 * noise3(x * 13, z * 13, 1) + .02 * noise3(x * 40, z * 40, 5), f = smooth(0, .03, x - cx - .05 + e) * smooth(0, .03, z - cz - .05 + e); return [x, .007 * n + .0015 * noise3(x * 16, z * 5, 2) - f * (th + .012) + .05 * (1 - smooth(0, .09, x - a)) ** 2 + .05 * (1 - smooth(0, .09, z - z0)) ** 2, z]; }, DETAIL > .7 ? 150 : 60, DETAIL > .7 ? 140 : 56, (u, v) => [u * W, v * D]), 0, 0, 0, { flat: 1 });
+    const wall = L.surf.wall ? 'wall' : 'white', h = L.outdoor && !L.surf.wall ? .42 : 1.05, soft = L.surf.wall ? { r: .02, wob: .014, wf: 3, len: .05 } : { r: .004, wob: .0015, wf: 3 }; k.box(wall, W + .115, h + .2, .115, -.0575, h / 2 - .1, z0 - .0575, soft); if (!L.outdoor || L.surf.wall) k.box(wall, .115, h, D, a - .0575, h / 2 - .20, 0, soft);
+    if (L.skirting) { const q = L.skirting / 1000, s = L.skirtWood ? 'skirt' : pat === 'grid' && L.surf.border ? 'border' : pat === 'bond' ? 'unit' : 'unit', e = L.skirtWood ? .016 : .012; if (L.skirtWood) { k.beam(s, W, q, e, 0, q / 2, z0 + e / 2, { grain: 'x', r: .004 }); k.beam(s, e, q, D - e, a + e / 2, q / 2, e / 2, { grain: 'z', r: .004 }); } else for (let x = 0; x < W - .01; x += l + j) { const g = Math.min(l, W - x); k.box(s, g, q, e, a + x + g / 2, q / 2, z0 + e / 2 + .001, { r: .0015 }); if (x < D - .01) { const f = Math.min(l, D - x); k.box(s, e, q, f, a + e / 2 + .001, q / 2, z0 + x + f / 2, { r: .0015 }); } } }
+    return { r: L.outdoor ? 1.08 : 1.12, y: L.outdoor ? .02 : .12, x: 0, el: L.outdoor ? 34 : 30, sunk: .2 };
   },
 
   // A timber stud wall built up layer by layer and cut back in steps, so every layer shows: studs, sheathing, wrap and the outer skin
@@ -475,25 +469,21 @@ const BUILD = {
     return { r: 1.3, y: 1.15, x: 0 };
   },
 
-  // Rough stones laid in rough courses round a corner, with mortar (or, laid dry, earth) between them, and coping stones on edge
-  // size = usual stone height (mm), joint (mm), courses 0..1 = how level the courses run
+  // Stones fitted by hand in rough courses: bedded in mortar, or dry with upright stones along the top
   rubble(k, L, mode) {
-    const sz = L.size / 1000, j = L.joint / 1000, dry = !!L.dry, stone = (w, h, d) => rbox(w, h, d, { r: Math.min(.02, h * .15), wob: sz * .06, chip: sz * .05, wf: 5 / sz * .23, len: .04, seed: k.rand() * 30 | 0 });
-    const tint = () => k.tint(.13, .05);
-    if (mode === 'sample') { [[-.13, .07, .2], [.13, .09, -.3], [0, -.12, .9]].forEach(([x, z, ry], i) => { const h = sz * k.between(.5, .75), w = sz * k.between(.9, 1.3), d = sz * k.between(.6, .9); k.add('unit', stone(w, h, d), x, h / 2, z, { ry, c: tint() }); }); return { r: .32, y: .07 }; }
-    const len = 1.95, ret = .7, H = dry ? 1.35 : 1.75, T = dry ? .55 : .45, reg = L.courses;
-    const top = (s, main) => H * (1 - .45 * smooth(main ? .35 : .5, 1, s / (main ? len : ret)));
-    let y = 0, c = 0; const tops = new Float32Array(60); while (y < H - .05) {
-      const ch = sz * mix(k.between(.55, 1.25), 1, reg) * (c === 0 ? 1.2 : 1);
-      for (const main of [true, false]) { let s = main ? (c % 2 ? 0 : sz * .6) : (c % 2 ? T : T * .5); const lim = main ? len : ret; while (s < lim) { const w = Math.min(lim - s, sz * k.between(.9, 2.1)), hh = ch - j * k.between(.6, 1.4); if (y + hh > top(s + w / 2, main)) { s += w + j; continue; }
-        const d = T / 2 + k.between(-.03, .05), mid = s + w / 2, sb = k.between(-.006, .012); if (main) { for (let q = Math.floor(s / .05); q < Math.min(60, Math.ceil((s + w) / .05)); q++) tops[q] = Math.max(tops[q], y + hh); } if (main) k.add('unit', stone(w, hh, d), -mid, y + hh / 2, -d / 2 + sb * 0 - .0, { rx: k.between(-.03, .03), ry: k.between(-.04, .04), c: tint() }); else k.add('unit', stone(d, hh, w), -d / 2, y + hh / 2, -mid, { rz: k.between(-.03, .03), ry: k.between(-.04, .04), c: tint() });
-        s += w + j * k.between(.6, 1.6); } }
-      y += ch; c++; }
-    const back = dry ? .06 : j + .016, sl = .12;                                                      // the filling behind the faces: mortar, or for a dry wall dark earth set further back. It follows the broken top
-    for (let s = 0; s < len - .01; s += sl) { const h = top(s + sl / 2, true) - sz * (dry ? 1.1 : .5); if (h > .05) k.box('joint', sl, h, T - 2 * back, -s - sl / 2, h / 2, -T / 2, { r: .01, wob: .006, wf: 4, len: .05 }); }
-    for (let s = T; s < ret - .01; s += sl) { const h = top(s + sl / 2, false) - sz * (dry ? 1.1 : .5), l = Math.min(sl, ret - s); if (h > .05) k.box('joint', T - 2 * back, h, l, -T / 2, h / 2, -s - l / 2, { r: .01, wob: .006, wf: 4, len: .05 }); }
-    if (L.cope) for (let s = .02; s < len * .55; s += sz * k.between(.32, .45)) { const h = sz * k.between(1, 1.4), w = sz * k.between(.25, .38); const base = tops[Math.min(59, Math.floor((s + w / 2) / .05))] - .01; if (base < H * .6) continue; k.add('unit', stone(w, h, T * k.between(.9, 1.05)), -s - w / 2, base + h / 2, -T / 2, { rz: k.between(-.12, .12), c: tint() }); }
-    return { r: 1.25, y: .85, x: -.55 };
+    const S = L.size / 1000, g = L.joint / 1000, dry = L.dry, rock = (w, h, d, o) => rbox(w, h, d, { r: .014, wob: .012, wf: 8, chip: .012, len: .024, seed: k.rand() * 99 | 0, ...o }), col = () => ({ c: k.tint(.2, .07) });
+    if (mode === 'sample') { for (const [w, h, d, x, z, ry] of [[.23, .12, .16, -.13, .05, .3], [.17, .095, .13, .12, .11, -.5], [.19, .10, .14, .10, -.10, .15], [.08, .05, .07, .25, .02, .8], [.06, .04, .05, -.02, .17, .2]]) k.add('unit', rock(w, h, d), x, h / 2 - .002, z, { ry, ...col() }); k.add('unit', rock(.16, .08, .13), .07, .14, -.10, { ry: -.35, rz: .04, ...col() }); return { r: .30, y: .07 }; }
+    const H = dry ? 1.10 : 1.98, T = dry ? .48 : .40, len = 1.95, ret = .80, dug = dry ? .05 : .014; let y = 0, c = 0, top = [len, ret];
+    while (y < H - .08) {
+      let h = k.between(...(dry ? [.17, .27] : [.24, .33])); if (H - y - h < .13) h = H - y; const q = [k.between(.36, .46), k.between(.22, .28)], [a, b] = c % 2 ? q : [q[1], q[0]], s = smooth(.1, 1, y / H), lm = len * (1 - (dry ? .22 : .45) * s) + k.between(-.05, .05), lr = ret * (1 - .3 * s), e = dry ? .09 * (y + h / 2) / H : 0; top = [lm, lr];
+      k.add('unit', rock(a, h - g, b), -a / 2 - e, y + h / 2, -b / 2 - e, col());
+      const face = (sg, from, to) => { const w = to - from - g, rows = Math.max(1, Math.round(h / (S * .72))), cols = Math.max(1, Math.round(w / (S * 1.15))), pts = []; for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) pts.push([(i + .5 + (rows > 1 ? r % 2 ? .22 : -.22 : 0) + k.between(-.2, .2)) * w / cols, (r + .5 + k.between(-.2, .2)) * h / rows]);
+        for (const P of cells(w, h, pts, g, 1, 1.3)) { const m = centre(P), d = k.between(.12, .17); k.add('unit', prism(chaikin(P.map(p => [sg * (p[0] - m[0]), m[1] - p[1]])), d, { r: .012, bump: .013, bf: 8, seed: k.rand() * 99 }), sg * (from + g + m[0]), y + m[1], k.between(-.007, .010) - d - e, { rx: Math.PI / 2, ...col() }); } };
+      face(-1, a, lm); k.within({ ry: Math.PI / 2 }, () => face(1, b, lr)); k.within({ ry: Math.PI, z: -T }, () => face(1, T, lm)); k.within({ ry: -Math.PI / 2, x: -T }, () => face(-1, T, lr));
+      const w = lm - .10, D = T - 2 * (dug + e), f = { r: .004, wob: .004, wf: 16, len: .06 }; k.box('joint', w, h + .003, D, -w / 2 - dug - e, y + h / 2, -T / 2, f); k.box('joint', D, h + .003, lr - .1 - T / 2, -T / 2, y + h / 2, -(lr - .1 + T / 2) / 2, f); k.add('unit', rock(.17, h * .75, .16), -lm + .07, y + h * .42, -T / 2, { ry: k.rand(), ...col() }); y += h; c++;
+    }
+    for (const [along, lim] of [[1, top[0]], [0, top[1]]]) for (let s = along ? .05 : T * .8; s < lim - .06;) { const t = dry ? k.between(.055, .10) : k.between(.12, .2), hh = dry ? k.between(.18, .26) : k.between(.05, .08), D = dry ? T - .15 : k.between(.11, .15), q = dry ? 0 : k.between(-.08, .08); k.add('unit', along ? rock(t, hh, D) : rock(D, hh, t), along ? -(s + t / 2) : -T / 2 + q, H + hh / 2 - .015, along ? -T / 2 + q : -(s + t / 2), { ...(dry ? along ? { rz: k.between(.10, .22) } : { rx: k.between(.08, .2) } : { ry: k.rand() * 3 }), ...col() }); s += t * (dry ? 1.04 : 1.1); }
+    return dry ? { r: 1.22, y: .62, x: -.6 } : { r: 1.35, y: .95, x: -.55 };
   },
 
   // A reinforced concrete slab cast on two walls and running out over them as a sunshade, with one edge left unfinished: bars stick out
@@ -544,34 +534,32 @@ const BUILD = {
     return { r: 1.3, y: 1.1, x: 0, el: 22 };
   },
 
-  // Layers of a flat roof stacked on a slab and cut back in steps towards one corner, so each shows its thickness
+  // Layers on a roof slab, each cut back a little further than the one below
   topping(k, L, mode) {
-    const Ls = L.layers.map(q => ({ ...q, t: q.t / 1000 })), tint = (v = .06) => k.tint(v, .03);
-    const lay = (q, x0, x1, z0, z1, y) => {
-      if (q.unit) { const [l, w] = q.unit.map(v => v / 1000), j = q.joint / 1000; for (let z = z0, r = 0; z < z1 - .02; z += w + j, r++) for (let x = x0 - (r % 2) * l / 2; x < x1 - .02; x += l + j) { const xa = Math.max(x, x0), xb = Math.min(x + l, x1), zb = Math.min(z + w, z1); if (xb - xa < .03) continue; k.add(q.slot, rbox(xb - xa, q.t, zb - z, q.slot === 'tile' ? { r: .004, wob: .0012, chip: .002, wf: 13, len: .04 } : { r: .001, len: .1 }), (xa + xb) / 2, y + q.t / 2, (z + zb) / 2, { c: tint(q.slot === 'tile' ? .11 : .03) }); } if (q.slot === 'tile') k.box('bed', x1 - x0, q.t * .7, z1 - z0, (x0 + x1) / 2, y + q.t * .35, (z0 + z1) / 2, { r: .001 }); return; }
-      if (q.pour) { const p = q.pour[0] / 1000; for (let z = z0; z < z1 - .02; z += p) for (let x = x0; x < x1 - .02; x += p) { const xb = Math.min(x + p - .008, x1), zb = Math.min(z + p - .008, z1); k.box(q.slot, xb - x, q.t, zb - z, (x + xb) / 2, y + q.t / 2, (z + zb) / 2, { r: .003, wob: .001, wf: 9 }); } return; }
-      k.box(q.slot, x1 - x0, q.t, z1 - z0, (x0 + x1) / 2, y + q.t / 2, (z0 + z1) / 2, q.rough ? { r: .012, wob: .006, wf: 5, len: .05 } : { r: .0015, len: .1 });
-    };
-    if (mode === 'sample') { let y = 0; Ls.forEach((q, i) => { const s = .32 - i * .045; lay(q, -.16, -.16 + s, -.13, -.13 + s * .82, y); y += q.t; }); return { r: .32, y: .10 }; }
-    const W = 1.9, D = 1.7, a = -W / 2, b = W / 2, z0 = -D / 2, z1 = D / 2, y0 = .55; k.box('white', W - .3, y0, .23, -.15, y0 / 2, z0 + .3, { r: .004, wob: .0015, wf: 3 }); k.box('white', .23, y0, D - .4, a + .3, y0 / 2, -.2 + .0, { r: .004, wob: .0015, wf: 3 });
-    let y = y0; Ls.forEach((q, i) => { const c = i * .16; lay(q, a, b - c, z0, z1 - c * .9, y); y += q.t; });
-    return { r: 1.25, y: .7, x: 0, el: 24 };
+    const s = mode === 'sample', W = s ? .40 : 1.9, D = s ? .32 : 1.7, dx = s ? .055 : .24, dz = s ? .045 : .20, a = -W / 2 + (s ? .02 : 0), z0 = -D / 2; let y = 0, n = 0; const last = L.layers.length - 1;
+    for (const [i, q] of L.layers.entries()) {
+      const t = q.t / 1000, X = a + W - dx * n, Z = z0 + D - dz * n, o = { r: q.rough ? .008 : .002, len: s ? .02 : .06, wob: q.rough ? .005 : .0008, wf: q.rough ? 11 : 9 }, area = [a, X, z0, Z];
+      if (q.unit) { const [l, w] = q.unit.map(v => v / 1000), j = q.joint / 1000; if (j > .003) k.box('bed', X - a - .012, t - .003, Z - z0 - .012, (a + X) / 2 - .006, y + (t - .003) / 2, (z0 + Z) / 2 - .006, { r: .002, wob: .001, len: .05 }); for (let r = 0, z = z0 + w / 2; z < Z + w; z += w + j, r++) for (let x = a + (r % 2 ? 0 : l / 2); x < X + l; x += l + j) if (x < X && z < Z) lay(k, q.slot, rect(0, 0, l, w), t, x, z, 0, [a, X + (i === last ? l * .4 : 0), z0, Z + (i === last ? w * .3 : 0)], { r: q.slot === 'tile' ? .004 : .001, bump: q.slot === 'tile' ? .0025 : 0, y: y + t + (q.slot === 'tile' ? k.between(-.001, .001) : 0), v: q.slot === 'tile' ? .13 : .03 }); }
+      else if (q.pour && !s) { const [l, w] = q.pour.map(v => v / 1000); for (let x = a; x < X - .01; x += l) for (let z = z0; z < Z - .01; z += w) { const g = Math.min(l, X - x) - .006, f = Math.min(w, Z - z) - .006; k.box(q.slot, g, t, f, x + g / 2, y + t / 2, z + f / 2, { ...o, r: .003 }); } }
+      else if (t < .004) k.add(q.slot, sheet((u, v) => { const x = mix(a, X, u), z = mix(Z, z0, v), e = .004 * noise3(x * 26, z * 26, i); return [x + (u > .99 ? e : 0), y + t + .0006 * noise3(x * 9, z * 9, 3) + .001 * Math.max(0, noise3(x * 5, z * 22, 7)), z + (v < .01 ? e : 0)]; }, 40, 36, (u, v) => [u * W, v * D]), 0, 0, 0, {});
+      else k.box(q.slot, X - a, t, Z - z0, (a + X) / 2, y + t / 2, (z0 + Z) / 2, o);
+      y += t; if (t > .004 || i === 1) n++;
+    }
+    if (s) return { r: .33, y: y / 2, el: 26 };
+    k.box('white', W + .115, .62, .115, a + W / 2 - .0575, .31, z0 - .0575, { r: .006, wob: .0015, wf: 3 }); k.box('white', .115, .62, D, a - .0575, .31, 0, { r: .006, wob: .0015, wf: 3 }); const X1 = W - dx * (n - 1), q = .085, cove = [[0, 0], [q, 0]]; for (let i = 1; i < 6; i++) { const A = i / 6 * Math.PI / 2; cove.push([q * (1 - Math.sin(A)) + .004, q * (1 - Math.cos(A)) + .004]); } cove.push([0, q]); k.add('bed', cutout(outline(cove), X1, .0005), a + X1, y - .001, z0 - .001, { ry: -Math.PI / 2 }); k.add('bed', cutout(outline(cove), D - dz * (n - 1), .0005), a - .001, y - .001, z0);
+    return { r: 1.12, y: .16, el: 32 };
   },
 
-  // A screen wall of pierced blocks (petals in cast cement, fish scales in fired clay) set in mortar on a brick base
+  // A screen of pierced blocks between two plastered piers. It throws its pattern on the floor behind
   jaliwall(k, L, mode) {
-    const [w, h, d] = L.unit.map(v => v / 1000), j = L.joint / 1000, curve = DETAIL > .7 ? 10 : 5;
-    const block = (() => { const s = new THREE.Shape(); s.moveTo(-w / 2, -h / 2); s.lineTo(w / 2, -h / 2); s.lineTo(w / 2, h / 2); s.lineTo(-w / 2, h / 2); s.closePath(); const m = DETAIL > .7 ? 14 : 8, hole = pts => s.holes.push(new THREE.Path(pts.map(q => new THREE.Vector2(...q))));
-      if (L.motif === 'petal') { const r0 = w * .07, r1 = w * .44, pw = w * .17; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, c = Math.cos(a), sn = Math.sin(a), p = []; for (let q = 0; q <= m; q++) { const t = q / m, x = mix(r0, r1, t), y = pw / 2 * Math.sin(Math.PI * t) ** .8; p.push([x * c - y * sn, x * sn + y * c]); } for (let q = m - 1; q > 0; q--) { const t = q / m, x = mix(r0, r1, t), y = -pw / 2 * Math.sin(Math.PI * t) ** .8; p.push([x * c - y * sn, x * sn + y * c]); } hole(p); }
-        const p = []; for (let q = 0; q < 16; q++) { const a = q / 16 * Math.PI * 2; p.push([Math.cos(a) * w * .035, Math.sin(a) * w * .035]); } hole(p); }
-      else { for (const [cx, cy] of [[-w / 4, -h / 4], [w / 4, -h / 4], [0, h / 4]]) { const r = w * .19, p = []; for (let q = 0; q <= m; q++) { const a = Math.PI * q / m; p.push([cx + Math.cos(a) * r, cy - r * .55 + Math.sin(a) * r * 1.25]); } p.push([cx - r * .15, cy - r * .55], [cx, cy - r * .9], [cx + r * .15, cy - r * .55]); hole(p.reverse().reverse()); } }
-      return cutout(s, d, Math.min(.004, d * .05), curve); })();
-    if (mode === 'sample') { k.add('unit', block, -.12, h / 2, -.02, { ry: .35, c: k.tint(.05, .02) }); k.add('unit', block, .14, 0, .02, { rx: -Math.PI / 2, ry: -.3, c: k.tint(.05, .02) }); return { r: .34, y: .12 }; }
-    const nx = Math.floor(1.8 / (w + j)), ny = Math.floor(1.55 / (h + j)), W = nx * (w + j) + j, H = ny * (h + j) + j, y0 = .30;
-    k.box('brick', W + .23, y0, d + .12, 0, y0 / 2, d / 2, { r: .006, wob: .002, wf: 9 }); k.box('brick', W + .23, .09, d + .1, 0, y0 + H + .045, d / 2, { r: .006, wob: .002, wf: 9 }); for (const s of [-1, 1]) k.box('brick', .115, H, d + .06, s * (W / 2 + .0575), y0 + H / 2, d / 2, { r: .006, wob: .002, wf: 9 });
-    for (let i = 0; i < nx; i++) for (let q = 0; q < ny; q++) k.add('unit', block, -W / 2 + j + i * (w + j) + w / 2, y0 + j + q * (h + j) + h / 2, k.between(-.001, .001), { c: k.tint(.06, .02) });
-    for (let q = 0; q <= ny; q++) k.box('joint', W, j, d - .006, 0, y0 + q * (h + j) + j / 2, d / 2, { r: .001 }); for (let i = 0; i <= nx; i++) k.box('joint', j, H, d - .006, -W / 2 + i * (w + j) + j / 2, y0 + H / 2, d / 2, { r: .001 });
-    return { r: 1.2, y: 1.0, x: 0 };
+    const s = L.unit[0] / 1000 - .004, d = L.unit[2] / 1000, p = (L.unit[0] + L.joint) / 1000, petal = L.motif === 'petal', f = petal ? .022 : .010, b = petal ? .017 : .011, R = s / 2 - f / 2 - (petal ? .001 : 0), sq = q => [[-q, -q], [q, -q], [q, q], [-q, q]], frame = (() => { const o = outline(sq(s / 2)); o.holes.push(new THREE.Path(sq(s / 2 - f).reverse().map(q => new THREE.Vector2(...q)))); return cutout(o, d, .0025); })();
+    const half = arc(R, b, 0, Math.PI, d - .003), q1 = arc(R, b, 0, Math.PI / 2, d - .003), q2 = arc(R, b, Math.PI / 2, Math.PI, d - .003), dot = petal ? cutout(outline(chaikin(sq(.030), 2)), d + .004, .003) : null;
+    const block = (x, y, z, o = {}) => { const c = k.tint(petal ? .05 : .14, petal ? .02 : .06), at = { c, uv: [k.rand(), k.rand()], ...o }; k.within({ x, y, z, ...o }, () => { k.add('unit', frame, 0, 0, 0, at.uv ? { c, uv: at.uv } : {}); if (petal) { for (let i = 0; i < 4; i++) k.add('unit', half, [0, R, 0, -R][i], [-R, 0, R, 0][i], .0015 + (i % 2) * .0004, { rz: i * Math.PI / 2, c, uv: at.uv }); k.add('unit', dot, 0, 0, -.002, { c, uv: at.uv }); } else { const e = s / 2 - .004; k.add('unit', half, 0, -e, .0015, { c, uv: at.uv }); k.add('unit', q1, -e, -.004, .0019, { c, uv: at.uv }); k.add('unit', q2, e, -.004, .0019, { c, uv: at.uv }); k.add('unit', half, 0, e - .003 - R * .06, .0011, { c, uv: at.uv }); } }); };
+    if (mode === 'sample') { const q = petal ? 1 : 0; block(q ? -.02 : -.12, s / 2 * Math.cos(.28) + .003, -.09, { rx: -.28, ry: .14 }); if (!q) { block(.10, s / 2 + .002, -.05, { ry: -.25 }); } else block(.02, .001, .10, { rx: -Math.PI / 2, rz: -.2 }); return { r: petal ? .34 : .30, y: petal ? .12 : .10 }; }
+    const n = petal ? 5 : 7, w = n * p, y0 = .26, D = .23, P = .17, zz = -D / 2 - d / 2; for (let i = 0; i < n; i++) for (let q = 0; q < n; q++) block(-P - (i + .5) * p, y0 + (q + .5) * p, zz + k.between(-.0015, .0015));
+    for (let i = 1; i < n; i++) { k.box('joint', .008, w, d * .7, -P - i * p, y0 + w / 2, zz + d / 2, { r: .0005 }); k.box('joint', w, .008, d * .7, -P - w / 2, y0 + i * p, zz + d / 2, { r: .0005 }); }
+    const W = w + 2 * P, o = { r: .010, wob: .0025, wf: 3, len: .10 }; k.box('white', W + .04, y0, D + .02, -W / 2, y0 / 2, -D / 2, o); for (const x of [-P / 2, -W + P / 2]) k.box('white', P, w + .01, D, x, y0 + w / 2, -D / 2, o); k.box('white', W + .10, .11, D + .08, -W / 2, y0 + w + .055, -D / 2, { ...o, r: .006 });
+    return { r: 1.36, y: .97, x: -W / 2, d: 3.0, z: -.25 };
   },
 
   // A ceiling seen from below: a suspended grid of gypsum tiles, painted boards between timber beams, or pressed tin on furring strips.
@@ -597,23 +585,26 @@ const BUILD = {
     return { r: 1.15, y: 1.85, x: -.1, z: -.1, el: -32, lamp: [0, 1.2, .5] };
   },
 
-  // A wall's foot cut open: a trench of soil, lean concrete, a brick footing that steps out wider, a damp-proof course at plinth
-  // level, then the wall with plaster. Salt variant: the bricks just above ground are eaten by salt and the plaster has fallen
+  // A slice through the bottom of a house: concrete bed, stepped brick, damp course, wall. With salt: the back half has no damp course
   footing(k, L, mode) {
-    const bl = .225, bw = .1125, bh = .075, j = .01, tint = () => k.tint(.12, .05), brick = (slot, l, h, d, x, y, z, eaten) => k.add(slot, rbox(l, h, d, { r: .004, wob: eaten ? .004 : .0015, chip: eaten ? .012 : .0025, wf: 13, len: .1, seed: k.rand() * 9 | 0 }), x, y, z, { c: tint() });
-    if (mode === 'sample') { brick('unit', bl, bh, bw, -.08, bh / 2, .05, 0); brick(L.salt ? 'eaten' : 'unit', bl, bh, bw, .12, bh / 2, -.06, 1); k.box('dpc', .26, .04, .2, -.05, .02, -.13, { r: .003, ry: .3 }); k.box('bitumen', .26, .003, .2, -.05, .0415, -.13, { r: .001, ry: .3 }); return { r: .3, y: .05 }; }
-    const len = 1.9, x0 = -len, deep = .9, gl = 0, T = .34, steps = [[.9, 2], [.79, 2], [.68, 2], [.56, 2], [.45, 2]], lean = .10;
-    k.box('lean', 1.05, lean, len, x0 / 2 + 0, -deep + lean / 2, 0, { r: .006, wob: .004, wf: 6, len: .06, rx: 0, ry: Math.PI / 2 }); let y = -deep + lean;
-    const course = (wid, yy, slot = 'unit', eaten = false) => {                                       // bricks where they can be seen (both faces, the cut end); mortar fills the middle
-      const n = Math.max(2, Math.round(wid / (bw + j))), dz = wid / n; for (let i = 0; i < n; i++) { const zc = -wid / 2 + (i + .5) * dz, edge = (i === 0 && yy > -.02) || i === n - 1; for (let x = 0, c = 0; x > x0 + .01; c++) { const l = Math.min(c === 0 && (Math.round((yy + 2) / (bh + j)) + i) % 2 ? bl / 2 : bl, x - x0), end = x > -.3; if (edge || end) brick(slot, l, bh, dz - j, x - l / 2 - ((i + Math.round(yy / (bh + j))) % 2 && c === 0 ? 0 : 0), yy + bh / 2, zc, eaten); x -= l + j; } }
-      if (n > 2) k.box('joint', len - .3, bh, wid - 2 * dz + .002, x0 / 2 - .15, yy + bh / 2, 0, { r: .001 }); k.box('joint', len - .01, j, wid - .01, x0 / 2, yy - j / 2, 0, { r: .001 }); };
-    for (const [wid, n] of steps) for (let c = 0; c < n; c++) { course(wid, y + j); y += bh + j; }
-    while (y < gl + .12) { course(T, y + j); y += bh + j; }
-    k.box('dpc', len, .04, T + .01, x0 / 2, y + .02 + j, 0, { r: .003 }); k.box('bitumen', len, .003, T + .02, x0 / 2, y + j + .0415, 0, { r: .001 }); y += .045 + j;
-    let c = 0; while (y < .95) { course(T, y + j, L.salt && c < 4 ? 'eaten' : 'unit', L.salt && c < 4); y += bh + j; c++; }
-    k.box('soil', len, deep, .55, x0 / 2, -deep / 2, -.45 - .275, { r: .01, wob: .01, wf: 4, len: .06 }); k.box('soil', len, .25, .5, x0 / 2, -.125, -T / 2 - .25 + .0, { r: .01, wob: .01, wf: 4, len: .06 });
-    k.within({ z: T / 2 }, () => coat(k, 'coat0', { t: .014, len: len, ret: 0.0001, R: .006, base: L.salt ? .55 : .2, top: torn(L.salt ? .4 : .7, .2, .7, .6, 5, .06) }));
-    return { r: 1.3, y: .0, x: -.6, az: 58, el: 16, sunk: deep };
+    const [l, w, h] = [.228, .109, .076], j = .010, H = h + j, u = { r: .004, wob: .002, chip: .003, wf: 13 }, one = (x, y, z, ry, s = 'unit', o) => k.add(s, rbox(l, h, w, { ...u, len: .02, seed: k.rand() * 9 | 0, ...o }), x, y, z, { ry, c: k.tint() });
+    if (mode === 'sample') { one(-.16, h / 2, .10, .3); if (L.salt) one(.13, h / 2, .11, -.35, 'eaten', { wob: .008, chip: .014, r: .012, wf: 16 }); k.box('unit', .30, .06, .22, .03, .03, -.12, { ...u, len: .03 }); k.box('dpc', .28, .038, .21, .03, .080, -.12, { r: .003, wob: .001, len: .03 }); k.box('bitumen', .281, .003, .211, .03, .101, -.12, { r: .001, wob: .0006 }); k.box('unit', .20, .055, .20, .07, .131, -.125, { ...u, len: .03 }); return { r: .30, y: .07 }; }
+    const D = 1.15, cx = -.10, y0 = .10, G = .70, half = L.salt ? .55 : D, wd = [.72, .72, .605, .605, .49, .49, ...Array(8).fill(l)], yd = y0 + wd.length * H, T = .040, all = [...wd, ...Array(7).fill(l)];
+    k.box('lean', .90, y0, D + .05, cx, y0 / 2, .02 - D / 2, { r: .012, wob: .006, wf: 12, len: .05 });
+    all.forEach((W, c) => {
+      const y = y0 + c * H + (c >= wd.length ? T + .004 : 0), across = c % 2 === 0, bx = across ? l : w, bz = across ? w : l, nx = Math.max(1, Math.round((W + j) / (bx + j))), pw = (W + j) / nx, nz = Math.round((D + j) / (bz + j)), pz = (D + j) / nz, wall = W === l;
+      for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) { const f = (b ? '' : 'Z') + (a === nx - 1 ? 'X' : '') + (a ? '' : 'x') + (b === nz - 1 ? 'z' : '') + (!a || a === nx - 1 ? 'Y' : ''), z = -(b + .5) * pz + j / 2, bad = L.salt && y > G - .05 && y < 1.75 && -z > half; if (f) k.add(bad ? 'eaten' : 'unit', rbox(pw - j, h, pz - j, { ...u, ...(bad ? { wob: .007, chip: .010, r: .010, wf: 16, len: .03 } : { len: .08 }), seed: k.rand() * 9 | 0, faces: f }), cx - W / 2 + (a + .5) * pw - j / 2 - (bad && a === nx - 1 ? k.between(.002, .016) : 0), y + h / 2, z, { c: k.tint(.13, .05) }); }
+      k.box('joint', W - .010, H + .001, D - .010, cx, y + H / 2 - .002, -D / 2, { r: .001, wob: .0008, wf: 24, len: .1 });
+    });
+    k.box('dpc', l + .012, T, half, cx, yd + T / 2 - .004, -half / 2 + .003, { r: .002, wob: .001 }); k.box('bitumen', l + .016, .005, half + .004, cx, yd + T - .002, -half / 2 + .005, { r: .001, wob: .0006 }); if (L.salt) k.box('joint', l - .012, T, D - half, cx, yd + T / 2 - .004, -(D + half) / 2, { r: .001, wob: .002 });
+    // earth: filled inside up to the floor; outside the trench is still open at the front
+    const E = (w, h, d, x, z, o = {}) => k.add('soil', bend(rbox(w, h, d, { r: .012, wob: .016, wf: 7, len: .045 }), (x, y, z) => [x + (o.slope || 0) * (y / h + .5) * smooth(0, -w / 2, x), y, z]), x, h / 2, z, { flat: 1 });
+    const x0 = -.98, x1 = .92, fl = yd + T - .115; E(cx - x0, fl, D - .05, (cx + x0) / 2, -D / 2 - .012); E(x1 - cx, G, D - .55, (x1 + cx) / 2, -(D + .5) / 2); E(.34, G - .02, .52, x1 - .17, -.29, { slope: .10 });
+    const fw = cx - l / 2 - x0; k.box('lean', fw, .075, D - .08, x0 + fw / 2, fl + .0375, -D / 2 - .02, { r: .003, wob: .002, wf: 14, len: .06 }); k.box('dpc', fw, .038, D - .12, x0 + fw / 2, fl + .094, -D / 2 - .04, { r: .003, wob: .0006 });
+    // plaster outside, from the damp course up; it has fallen off where the salt climbs
+    const xf = cx + l / 2, yt = y0 + all.length * H + T, skin = (z0, z1, lo) => k.add('coat0', sheet((a, b) => { const z = mix(z0, z1, a), y1 = yt - .10 - .5 * smooth(-.22, -.02, z) + .03 * fbm3(z * 9, 2, 1), yb = Math.min(y1, lo(z)), e = Math.min(a, 1 - a) * (z0 - z1), t = Math.min(1, Math.min(b, 1 - b) / .03, z0 > -.1 ? 1 : e / .004); return [xf + .014 * t + .002 * fbm3(z * 3, b * 4, 2) - .001, mix(yb, y1, b), z]; }, DETAIL > .7 ? 90 : 40, DETAIL > .7 ? 40 : 16, (a, b) => [a * (z0 - z1), b * .8]), 0, 0, 0, {});
+    skin(-.03, -D + .01, z => L.salt && -z > half - .05 ? mix(yd + .04, 1.80 + .04 * fbm3(z * 11, 5, 5), smooth(half - .05, half + .06, -z)) : yd + T + .006);
+    return { r: 1.32, y: .97, x: -.03, z: -.45, az: 34, el: 13, d: 2.7 };
   },
 
   // A ground floor slab cut open at its edge: soil, gravel, plastic film, rigid insulation (at the edge, or under the whole slab),
@@ -659,56 +650,54 @@ const BUILD = {
     return { r: 1.3, y: 1.15, x: -.95 };
   },
 
-  // Brick walls laced with timber: every few courses a pair of timbers runs along both faces, tied across, to hold the wall in an earthquake
+  // Brick wall with a pair of timbers laid right round it every few courses
   laced(k, L, mode) {
-    const [l, w, h] = L.unit.map(v => v / 1000), j = L.joint / 1000, u = { r: .004, wob: .002, chip: .003, wf: 13, len: .04 };
-    if (mode === 'sample') { k.add('unit', rbox(l, h, w, u), -.1, h / 2, .06, { ry: .2, c: k.tint(.1, .04) }); k.add('unit', rbox(l, h, w, u), .12, h / 2, .05, { ry: -.1, c: k.tint(.1, .04) }); k.beam('timber', .4, .075, .1, 0, .0375, -.12, { grain: 'x' }); return { r: .3, y: .06 }; }
-    const T = l, band = .075, seg = 7, H = 2.0; let y = 0, i = 0;
-    while (y < H - .1) { const n = Math.min(seg, Math.floor((H - y) / (h + j))), hh = n * (h + j), len = 1.95 - i * .16, ret = .62 - i * .05;
-      brickwork(k, { L: l, W: w, H: h, j, bond: 'english', len, ret, h: hh, y0: y, end: .0, unit: u, rake: .004, v: .12, hue: .05, T, tilt: .006, dirt: i ? 0 : .3 }); y += hh;
-      if (y > H - .1) break; const bl = len - .05, br = ret - .03;                                     // the band: two timbers on the long side, two on the return, cross ties between
-      for (const z of [-band / 2 - .002, -T + band / 2 + .002]) k.beam('timber', bl, band, band, -bl / 2, y + band / 2, z, { grain: 'x', c: k.tint(.12, .05) }); for (const x of [-band / 2 - .002, -T + band / 2 + .002]) k.beam('timber', band, band, br - T, x, y + band / 2, -T - (br - T) / 2, { grain: 'z', c: k.tint(.12, .05) });
-      for (let x = .3; x < bl - .1; x += .6) k.beam('timber', .06, band * .9, T - .02, -x, y + band / 2, -T / 2, { grain: 'z', c: k.tint(.12, .05) }); k.box('joint', bl - .02, band - .01, T - 2 * band - .01, -bl / 2, y + band / 2, -T / 2, { r: .004 }); y += band; i++; }
-    return { r: 1.3, y: .95, x: -.55 };
+    const [l, w, h] = L.unit.map(v => v / 1000), j = L.joint / 1000, u = { r: .006, wob: .003, chip: .005, wf: 12 }, B = [.105, .088], one = (x, y, z, ry) => k.add('unit', rbox(l, h, w, { ...u, len: .02, seed: k.rand() * 9 | 0 }), x, y, z, { ry, c: k.tint() });
+    if (mode === 'sample') { one(-.14, h / 2, .10, .3); one(-.10, h / 2, -.09, .05); one(-.13, h * 1.5 + .001, -.09, .12); k.beam('timber', .36, B[1], B[0], .17, B[1] / 2, .0, { ry: .5, len: .03, wob: .002, chip: .004 }); return { r: .31, y: .06 }; }
+    const n = 7, lift = n * (h + j) + B[1] + j, lens = [1.95, 1.78, 1.52, 1.26], ret = .80;
+    lens.forEach((len, i) => { const y0 = i * lift; brickwork(k, { L: l, W: w, H: h, j, bond: 'english', len, ret: ret - i * .05, h: n * (h + j) - j, end: .10, unit: { ...u, len: .1 }, rake: .006, y0, tilt: .006, dirt: i ? 0 : .3 });
+      if (i === 3) return; const y = y0 + n * (h + j) + B[1] / 2, a = lens[i + 1] + k.between(.16, .24), t = { wob: .002, chip: .003, len: .09, r: .005 }; for (const z of [-B[0] / 2 + .003, -l + B[0] / 2]) k.beam('timber', a + k.between(-.08, .06), B[1], B[0], -a / 2 + .003, y, z, { ...t, grain: 'x' }); for (const x of [-B[0] / 2 + .003, -l + B[0] / 2]) k.beam('timber', B[0], B[1], ret - B[0] - .02, x, y - .001, -B[0] - (ret - B[0] - .02) / 2, { ...t, grain: 'z' });
+      for (let x = .55; x < a; x += .55) k.beam('timber', .08, B[1] * .9, l, -x, y, -l / 2, { grain: 'z', ...t }); k.box('joint', a - .12, B[1] + j, l - .02, -(a - .12) / 2, y, -l / 2, { r: .001, wob: .001, wf: 20 }); k.box('joint', l - .02, B[1] + j, ret - .1, -l / 2, y, -(ret - .1) / 2 - .05, { r: .001 }); });
+    return { r: 1.35, y: .95, x: -.55 };
   },
 
-  // A rammed earth wall in lifts on a brick plinth, capped with a brick course. Each lift shows its layers; the west end steps down
+  // Earth rammed in lifts between boards, on a brick foot, under a brick cap
   rammed(k, L, mode) {
-    if (mode === 'sample') { k.box('unit', .32, .22, .2, -.04, .11, 0, { r: .012, wob: .004, wf: 8, ry: .2 }); k.add('foot', rbox(.225, .075, .112, { r: .004, wob: .002, chip: .003, wf: 13 }), .17, .0375, .1, { ry: -.3 }); return { r: .3, y: .1 }; }
-    const T = .45, ph = .45, len = 1.95, ret = .7, lift = .5, H = 2.05;
-    brickwork(k, { L: .225, W: .1125, H: .075, j: .01, bond: 'english', len, ret, h: ph, end: 0, unit: { r: .004, wob: .002, chip: .003, wf: 13, len: .04 }, slot: 'foot', joint: 'joint', T, tilt: .004, dirt: .5 });
-    let y = ph + .01, i = 0; const lifts = []; while (y < H - .1) { const lh = Math.min(lift, H - y), l = len - Math.max(0, i - 1) * .32, r = ret; k.box('unit', l, lh - .006, T, -l / 2, y + lh / 2, -T / 2, { r: .006, wob: .004, wf: 4, len: .06, c: k.tint(.03, .02) }); k.box('unit', T, lh - .006, r - T, -T / 2, y + lh / 2, -T - (r - T) / 2, { r: .006, wob: .004, wf: 4, len: .06, c: k.tint(.03, .02) });
-      for (let x = .35; x < l - .2; x += .7) k.box('joint', .04, .04, .02, -x, y + .06, .002, { r: .006 }); lifts.push([y + lh, l]); y += lh; i++; }
-    const [top, l] = lifts[lifts.length - 1]; for (let x = 0; x < l - .05; x += .118) k.add('cap', rbox(.112, .075, T + .04, { r: .004, wob: .002, chip: .003, wf: 13, len: .04, seed: k.rand() * 9 | 0 }), -x - .056, top + .0375 + .005, -T / 2, { c: k.tint(.1, .04) });
-    return { r: 1.3, y: .95, x: -.55 };
+    const T = .38, lay = (w, h, d, x, y, z, o = {}, f) => { for (const c of 'xXYzZ') { const i = 'xXyYzZ'.indexOf(c), b = rbox(w, h, d, { r: .008, wob: .005, wf: 7, chip: .006, len: .035, faces: c, ...o }); k.add('unit', f ? bend(b, f) : b, x, y, z, { uv: [x + z, y - i * .091], c: o.c }); } };
+    if (mode === 'sample') { lay(.26, .19, .17, -.06, .095, -.02, { chip: .014, r: .014, len: .014 }); k.add('unit', rbox(.09, .05, .07, { r: .012, wob: .012, wf: 16, chip: .01, len: .012 }), .17, .024, .10, { ry: .5 }); k.add('unit', rbox(.06, .035, .05, { r: .01, wob: .01, wf: 20, len: .012 }), .21, .017, -.03, { ry: 1.2 }); return { r: .29, y: .09 }; }
+    const F = 4 * .086, len = 1.95, ret = .80, lh = .44, n = 3; brickwork(k, { L: .228, W: .109, H: .076, j: .010, bond: 'english', len, ret, h: F, end: .02, T: .228, slot: 'foot', unit: { r: .004, wob: .002, chip: .003, wf: 13, len: .1 }, dirt: .4 }); k.box('joint', len - .1, F, T - .2, -(len - .1) / 2 - .02, F / 2 - .002, -T / 2 - .02, { r: .002, wob: .002 }); k.box('joint', T - .05, F, ret - .1, -T / 2 - .01, F / 2 - .002, -ret / 2, { r: .002, wob: .002 });
+    for (let i = 0; i < n; i++) { const y = F + i * lh, s = .014 * i, a = len - .06 - i * .22, b = ret - .03 - i * .06, c = k.tint(.05, .02), torn = q => (x, Y, z) => { const e = smooth(-.18, -.5, x / q); return [x + e * (.16 * (Y / lh + .5) + .05 * fbm3(Y * 7, z * 7, i)), Y, z]; };
+      lay(a, lh - .004, T - s, -a / 2 - s / 2 - .01, y + lh / 2, -T / 2 - .01, { c }, torn(a)); k.within({ ry: Math.PI / 2 }, () => lay(b - T, lh - .004, T - s, (b + T) / 2, y + lh / 2, -T / 2 - .01 - .0005, { c }, (x, Y, z) => { const q = torn(b - T)(-x, Y, z); return [-q[0], q[1], q[2]]; })); }
+    const y = F + n * lh, cap = (lim, f) => { for (let s = 0; s < lim; s += .119) f(s + .055); }, a = len - .06 - (n - 1) * .22 - .22, b = ret - .03 - (n - 1) * .06 - .05, br = (w, d, x, yy, z, o) => k.box('cap', w, .05, d, x, yy, z, { r: .004, wob: .002, chip: .004, wf: 13, len: .05, c: k.tint(.14, .05), ...o });
+    k.box('joint', a, .022, T + .03, -a / 2 + .02, y + .010, -T / 2 - .01, { r: .003, wob: .002 }); k.box('joint', T + .03, .022, b, -T / 2 - .01, y + .010, -b / 2 + .02, { r: .003, wob: .002 }); cap(a - .02, s => { for (const q of [-1, 1]) br(.109, .235, .04 - s, y + .058, -T / 2 - .01 + q * .121, { rx: q * .13 }); }); cap(b - T - .08, s => { for (const q of [-1, 1]) br(.235, .109, -T / 2 - .01 + q * .121, y + .058, -T - .06 - s, { rz: -q * .13 }); });
+    return { r: 1.35, y: .92, x: -.55 };
   },
 
-  // A fired brick wall with cut and moulded brick ornament: a projecting cornice on dentils, moulded bands round a panel, and blue glazed tiles set in
+  // Stars and crosses cut from brick, with small blue tiles, set in a brick wall under a saw-tooth band
   cutbrick(k, L, mode) {
-    const u = { r: .004, wob: .0015, chip: .002, wf: 13, len: .04 }, tint = () => k.tint(.1, .04), mould = (l, h, d, seed) => bend(rbox(l, h, d, { ...u, seed }), (x, y, z) => [x, y, z > 0 ? z - .012 * (1 - Math.cos(Math.PI * clamp(y / h + .5, 0, 1))) / 2 * 0 + (Math.abs(y) < h * .25 ? .004 : -.004 * Math.abs(y) / h) : z]);
-    if (mode === 'sample') { k.add('unit', mould(.225, .075, .11, 1), -.12, .0375, .05, { ry: .2, c: tint() }); k.add('unit', rbox(.06, .075, .11, u), .06, .0375, .1, { ry: -.2, c: tint() }); k.add('tile', rbox(.15, .015, .15, { r: .002 }), .16, .0075, -.08, { ry: .3, uv: [.075, .075] }); return { r: .3, y: .06 }; }
-    const H = 2.1, len = 1.95, ret = .7; brickwork(k, { L: .225, W: .1125, H: .065, j: .01, bond: 'flemish', len, ret, h: H - .3, end: .25, unit: { ...u, len: .1 }, rake: .004, v: .1, hue: .04, T: .225, tilt: .004, dirt: .2 });
-    const yc = H - .3, x0 = .03, xl = len * .7;                                                     // cornice: a course of small blocks (dentils), then two courses that step out
-    for (let x = x0; x < xl; x += .075) k.add('unit', rbox(.05, .065, .06, u), -x - .025, yc + .0325, .02, { c: tint() }); k.box('joint', xl, .065, .2, -xl / 2 - x0, yc + .0325, -.09, { r: .002 });
-    for (const [i, out] of [[1, .045], [2, .075]]) for (let x = x0 - .02; x < xl; x += .235) k.add('unit', mould(.225, .065, .11 + out, i * 7 + x * 9 | 0), -x - .1125, yc + i * .075 + .0325, -.055 + out / 2 + .0, { c: tint() });
-    const px0 = .35, px1 = 1.35, py0 = .55, py1 = 1.35, bz = .012; for (const [a, b, y] of [[px0, px1, py0], [px0, px1, py1]]) for (let x = a; x < b - .01; x += .2325) k.add('unit', mould(Math.min(.2225, b - x), .06, .03, x * 9 | 0), -x - Math.min(.2225, b - x) / 2, y, bz, { c: tint() });
-    for (const x of [px0, px1]) for (let y = py0 + .04; y < py1 - .05; y += .2325) k.add('unit', mould(Math.min(.2225, py1 - .04 - y), .06, .03, y * 9 | 0), -x, y + Math.min(.2225, py1 - .04 - y) / 2, bz, { rz: Math.PI / 2, c: tint() });
-    for (let x = px0 + .06; x < px1 - .1; x += .155) for (let y = py0 + .06; y < py1 - .1; y += .155) k.add('tile', rbox(.15, .15, .012, { r: .0015, len: .05, faces: 'xXyYzZ' }), -x - .075, y + .075, .005, { uv: [.075 - 5 * .173 % .15, .075 - 5 * .091 % .15] });
-    return { r: 1.32, y: 1.05, x: -.55 };
+    const P = .205, R = P / 2 - .004, B = .0022, cross = [[0, -.5], [.1464, -.3536], [.1464, -.1464], [.3536, -.1464], [.5, 0], [.3536, .1464], [.1464, .1464], [.1464, .3536], [0, .5], [-.1464, .3536], [-.1464, .1464], [-.3536, .1464], [-.5, 0], [-.3536, -.1464], [-.1464, -.1464], [-.1464, -.3536]].map(q => [q[0] * P * .94, q[1] * P * .94]);
+    const ring = (R, hole, d) => { const s = outline(star(R)); if (hole) s.holes.push(new THREE.Path(star(hole).reverse().map(q => new THREE.Vector2(...q)))); return cutout(s, d, B); }, S0 = ring(R, 0, .020), S1 = ring(R * .74, R * .34, .036), tile = cutout(outline(star(R * .40)), .024, .001), C0 = cutout(outline(cross), .013, B), C1 = cutout(outline([[-.026, 0], [0, -.026], [.026, 0], [0, .026]]), .021, B);
+    const aStar = (x, y, blue) => { const c = k.tint(.12, .05); k.add('unit', S0, x, y, 0, { c }); k.add('unit', S1, x, y, 0, { c: c.map(v => v * 1.05), rz: Math.PI / 8 }); k.add('tile', tile, x, y, 0, { uv: [blue ? .05 : .15, .1], c: k.tint(.06, .02) }); }, aCross = (x, y) => { const c = k.tint(.14, .05); k.add('unit', C0, x, y, 0, { c }); k.add('unit', C1, x, y, 0, { c }); };
+    if (mode === 'sample') { k.within({ x: -.12, y: .001, z: .06, rx: -Math.PI / 2, rz: .2 }, () => aStar(0, 0, 1)); k.within({ x: .13, y: .001, z: .10, rx: -Math.PI / 2, rz: -.3 }, () => aCross(0, 0)); k.box('unit', .226, .07, .11, .07, .035, -.12, { r: .004, wob: .002, chip: .003, wf: 13, len: .02, ry: .12 }); k.within({ x: .06, y: .072, z: -.115, rx: -Math.PI / 2, rz: .5 }, () => { k.add('unit', cutout(outline(star(.055)), .03, B), 0, 0, 0, {}); }); return { r: .29, y: .04, el: 34 }; }
+    const nx = 5, ny = 5, w = nx * P, cx = -.78, y0 = .46, z = .004; brickwork(k, { L: .226, W: .11, H: .07, j: .010, bond: 'english', len: 1.95, ret: .62, h: 2.06, unit: { r: .004, wob: .002, chip: .003, wf: 13, len: .10 }, end: .22, dirt: .3 });
+    k.box('joint', w + .02, ny * P + .02, .02, cx, y0 + ny * P / 2, z - .006, { r: .001 }); k.within({ x: cx - w / 2, y: y0, z: z + .003 }, () => { for (let i = 0; i < nx; i++) for (let q = 0; q < ny; q++) aStar((i + .5) * P, (q + .5) * P, (i + q) % 2); for (let i = 0; i <= nx; i++) for (let q = 0; q <= ny; q++) { if (i % nx && q % ny) aCross(i * P, q * P); else { const Q = clip(cross.map(p => [p[0] + i * P, p[1] + q * P]), 0, w, 0, ny * P); if (Q && (i % nx || q % ny)) k.add('unit', cutout(outline(Q), .013, B), 0, 0, 0, { c: k.tint(.14, .05) }); } } });
+    const F = .055, cut = (W, H, x, y, d = .046) => k.box('unit', W, H, d, x, y, z + d / 2 - .004, { r: .004, wob: .0012, chip: .002, wf: 14, len: .05, c: k.tint(.1, .05) }); for (const y of [y0 - F / 2, y0 + ny * P + F / 2]) for (let i = 0; i < nx; i++) cut(P - .007, F - .006, cx - w / 2 + (i + .5) * P, y); for (const x of [cx - w / 2 - F / 2, cx + w / 2 + F / 2]) for (let q = -1; q <= ny; q++) cut(F - .006, q < 0 || q === ny ? F - .006 : P - .007, x, q < 0 ? y0 - F / 2 : q === ny ? y0 + ny * P + F / 2 : y0 + (q + .5) * P);
+    const band = lim => { for (const y of [1.655, 1.79]) for (let x = 0; x < lim; x += .235) k.box('unit', .225, .05, .05, -(x + .1125) + .02, y, .012, { r: .004, wob: .0012, chip: .002, wf: 14, len: .05, c: k.tint(.1, .05) }); for (let x = .03; x < lim; x += .096) k.box('unit', .066, .066, .066, -x, 1.7225, .004, { r: .003, chip: .002, len: .03, ry: Math.PI / 4, c: k.tint(.12, .05) }); k.box('joint', lim, .075, .012, -lim / 2, 1.7225, .002, { r: .001 }); }; band(1.52); k.within({ ry: Math.PI / 2 }, () => k.within({ x: .57 }, () => band(.55)));
+    return { r: 1.3, y: 1.0, x: -.62 };
   },
 
-  // Front steps of brown sandstone up to a landing against a stone front, with an iron railing
+  // Front steps of brown sandstone with iron railings, up to the wall of the house
   steps(k, L, mode) {
-    const R = .18, Tr = .30, n = 5, w = 1.25, nose = .03, stone = (l, h, d, seed) => rbox(l, h, d, { r: .008, wob: .002, chip: .006, wf: 8, len: .04, seed });
-    if (mode === 'sample') { k.add('unit', stone(.36, R, Tr * .8, 1), -.05, R / 2, .04, { ry: .2, c: k.tint(.06, .02) }); k.add('rail', tube([[0, 0, 0], [0, .3, 0]], .008, 8), .2, 0, -.12, {}); k.add('rail', tube([[-.05, .3, 0], [.25, .3, 0]], .012, 8), .2, 0, -.12, {}); return { r: .3, y: .12 }; }
-    const zf = .9, x0 = .35;                                                                           // steps rise towards the north, the front wall is at z = zf - n * Tr - landing
-    for (let i = 0; i < n; i++) { const z = zf - i * Tr; k.add('unit', stone(w, R * (i + 1), Tr + nose, i), x0 - w / 2, R * (i + 1) / 2, z - Tr / 2 + nose / 2, { c: k.tint(.06, .02) }); }
-    const zl = zf - n * Tr, land = .9; k.add('unit', stone(w, R * n, land, 9), x0 - w / 2, R * n / 2, zl - land / 2 + nose / 2, { c: k.tint(.06, .02) }); const zw = zl - land;
-    for (let y = 0, r = 0; y < 2.3; y += .32, r++) for (let x = -1.2 - (r % 2) * .3; x < .6; x += .6) { const xa = Math.max(x, -1.2), xb = Math.min(x + .6, .6); if (xb - xa < .1) continue; if (y < R * n + .02 && xa > x0 - w - .02 && xb < x0 + .02) continue; k.add('wall', stone(xb - xa - .006, .314, .2, r), (xa + xb) / 2, y + .157, zw - .1, { c: k.tint(.05, .02) }); }
-    k.box('timber', .9, 1.0, .06, x0 - w / 2, R * n + .5, zw - .03, { r: .004, grain: 'y' }); k.box('unit', w + .2, .18, .25, x0 - w / 2, R * n + 1.1, zw + .05, { r: .006, wob: .002, chip: .004, wf: 8 });
-    for (const sx of [x0 - w + .06, x0 - .06]) { const pts = []; for (let i = 0; i <= n; i++) pts.push([sx, R * (i + .5) + .86, zf - i * Tr + .1]); pts.push([sx, R * n + .86, zw + .1]); k.add('rail', tube(pts, .02, 8), 0, 0, 0, {});
-      for (let i = 0; i < n; i++) k.add('rail', tube([[sx, R * (i + 1), zf - i * Tr], [sx, R * (i + 1) + .86 - R * .5, zf - i * Tr]], .009, 6), 0, 0, 0, {}); k.add('rail', tube([[sx, R, zf + .1], [sx, R + .95, zf + .1]], .028, 10), 0, 0, 0, {}); }
-    return { r: 1.3, y: .9, x: -.2, az: 40 };
+    if (mode === 'sample') { k.box('unit', .30, .10, .20, -.04, .05, -.03, { r: .012, wob: .002, chip: .006, wf: 12, len: .018, ry: .25 }); k.box('unit', .13, .03, .10, .20, .015, .10, { r: .008, wob: .006, chip: .01, wf: 18, len: .014, ry: -.4 }); k.add('rail', tube([[.24, 0, -.14], [.24, .22, -.14]], t => .009 + .004 * Math.exp(-(((t - .5) / .06) ** 2)) + .006 * Math.exp(-(((t - .97) / .05) ** 2)), 12), 0, 0, 0); return { r: .30, y: .07 }; }
+    const n = 6, rise = .172, go = .27, W = 1.24, cx = -.05, z0 = .86, top = n * rise, land = .30, zb = z0 - n * go - land, o = { r: .014, wob: .0022, wf: 6, chip: .004, len: .07 };
+    for (let i = 0; i < n; i++) { const d = i === n - 1 ? land + go + .03 : go + .09, z = z0 - i * go + .03; k.box('unit', W, rise - .004, d, cx, (i + .5) * rise, z - d / 2, { ...o, c: k.tint(.07, .03) }); k.box('unit', W - .02, i * rise + .01, go + .02, cx, i * rise / 2, z0 - (i + .5) * go - .02, { r: .002 }); }
+    const run = n * go + land, slope = rise / go, side = (y0, y1, x0 = 0) => [[x0, y0], [x0, y0 + .24], [.10, y0 + .24], [.10 + (n - .6) * go, y0 + .24 + (n - .6) * rise], [run, y0 + .24 + (n - .6) * rise]].concat(y1 ? [[run, y0]] : []), line = side(.12, 1);
+    for (const x of [cx - W / 2 - .15, cx + W / 2 + .01]) {
+      k.add('unit', cutout(outline(line.map((q, i) => i === 0 ? [0, 0] : i === 5 ? [run, 0] : q)), .14, .006), x, 0, z0 + .05, { ry: Math.PI / 2, c: k.tint(.05, .02) }); const T = line.slice(1, 5), cap = [...T.map(q => [q[0] - .02, q[1]]), ...[...T].reverse().map(q => [q[0] - .02, q[1] + .055])]; k.add('unit', cutout(outline(cap), .19, .008), x - .025, 0, z0 + .05, { ry: Math.PI / 2, c: k.tint(.05, .02) });
+      const xr = x + .07, y = z => { const u = z0 + .05 - z; return .12 + .24 + .055 + clamp(u - .10, 0, (n - .6) * go) * slope; }, rail = (h, r) => k.add('rail', tube([z0 - .02, z0 - .05, zb + land * .6 + .05, zb + .01].map(z => [xr, y(z) + h, z]), r, 10), 0, 0, 0); rail(.66, .019); rail(.60, .008); rail(.07, .008);
+      for (let z = z0 - .13; z > zb + .02; z -= .105) k.add('rail', tube([[xr, y(z), z], [xr, y(z) + .66, z]], t => .0068 + .006 * Math.exp(-(((t - .5) / .05) ** 2)), 7, false), 0, 0, 0); k.add('rail', tube([[xr, y(z0), z0 - .02], [xr, y(z0) + .80, z0 - .02]], t => t > .93 ? .036 * Math.sqrt(Math.max(.02, 1 - ((t - .965) / .035) ** 2)) : .019 + .008 * Math.exp(-(((t - .12) / .04) ** 2)) + .008 * Math.exp(-(((t - .84) / .03) ** 2)), 16), 0, 0, 0); }
+    let y = 0; for (let r = 0; y < 1.92; r++) { const h = r ? .30 : .36; for (let x = -1.12 - (r % 2) * .30; x < 1.02;) { const a = Math.max(x, -1.12), b = Math.min(x + .60, 1.02); if (b - a > .03) k.box('wall', b - a - .004, h - .004, .16, (a + b) / 2, y + h / 2, zb - .08 + k.between(-.001, .001), { r: .005, wob: .0012, wf: 6, len: .1, c: k.tint(.07, .03) }); x += .60; } y += h; } k.box('unit', 2.16, .10, .22, -.05, y + .05, zb - .07, o);
+    return { r: 1.5, y: .98, x: -.05, z: -.10, az: 34, el: 14, d: 3.4, w: 3.1 };
   },
 
   // A porch with painted posts, a painted board floor and insect screens between the posts, against a painted board wall
@@ -799,21 +788,17 @@ const BUILD = {
     return { r: 1.35, y: 1.4, x: 0 };
   },
 
-  // A Catalan vault: thin tiles laid flat in two or three layers with fast-setting mortar between, springing from two walls
-  // and tied across with an iron rod. The layers are stepped back and the underside is partly plastered
+  // Thin tiles laid flat in two skins over a room, held by an iron tie. Cut open at the front
   vault(k, L, mode) {
-    const tl = .28, tw = .14, tt = .015, tint = () => k.tint(.1, .04);
-    if (mode === 'sample') { for (let i = 0; i < 3; i++) k.add('tile', rbox(tl, tt, tw, { r: .002, wob: .0008, wf: 13 }), -.02 + i * .01, tt / 2 + i * (tt + .006), .02 + i * .02, { ry: i % 2 ? .6 : -.1, c: tint() }); return { r: .3, y: .05 }; }
-    const span = 1.5, rise = .30, y0 = 1.55, D = 1.6, z0 = -D / 2, Wt = .25, R = (span * span / 4 + rise * rise) / (2 * rise), ang = Math.asin(span / 2 / R);
-    for (const s of [-1, 1]) k.box('white', Wt, y0, D, s * (span / 2 + Wt / 2), y0 / 2, 0, { r: .004, wob: .0015, wf: 3 });
-    const arcAt = (t, off) => { const a = mix(-ang, ang, t), r = R + off; return [Math.sin(a) * r, y0 - (R - rise) + Math.cos(a) * r - R + R, a]; };
-    for (let layer = 0; layer < 3; layer++) { const off = layer * (tt + .007), zEnd = D / 2 - layer * .35, along = layer % 2, n = Math.ceil(2 * ang * (R + off) / ((along ? tw : tl) + .006));
-      if (layer) { const s = sheet((u, v) => { const [x, y] = arcAt(u, off - .0035); return [x, y, mix(z0, zEnd, v)]; }, 30, 2, (u, v) => [u * 2, v * D]); k.add('joint', s, 0, 0, 0, {}); }
-      for (let i = 0; i < n; i++) { const t0 = i / n, t1 = (i + 1) / n, [xa, ya] = arcAt(t0, off + tt / 2), [xb, yb] = arcAt(t1, off + tt / 2), a = Math.atan2(yb - ya, xb - xa), seg = Math.hypot(xb - xa, yb - ya) - .006, len = along ? tl : tw;
-        for (let z = z0 + (i % 2) * len / 2 - len / 2; z < zEnd - .02; z += len + .006) { const za = Math.max(z, z0), zb = Math.min(z + len, zEnd); if (zb - za < .03) continue; k.add('tile', rbox(seg, tt, zb - za, { r: .0015, wob: .0006, wf: 13, len: .05, seed: (i + layer) % 9 }), (xa + xb) / 2, (ya + yb) / 2, (za + zb) / 2, { rz: a, c: tint() }); } } }
-    k.add('white', sheet((u, v) => { const [x, y] = arcAt(u, -.012); return [x, y, mix(z0, z0 + .7, v)]; }, 30, 2, (u, v) => [u * 2, v * .7]), 0, 0, 0, {}); k.add('white', sheet((u, v) => { const [x, y] = arcAt(1 - u, -.0025); return [x, y, mix(z0, z0 + .7, v)]; }, 30, 2, (u, v) => [u * 2, v * .7]), 0, 0, 0, {});
-    for (const z of [z0 + .3, D / 2 - .3]) { k.add('iron', tube([[-span / 2 - Wt, y0 - .06, z], [span / 2 + Wt, y0 - .06, z]], .009, 8), 0, 0, 0, {}); for (const s of [-1, 1]) k.box('iron', .012, .14, .14, s * (span / 2 + Wt + .006), y0 - .06, z, { r: .002 }); }
-    return { r: 1.3, y: 1.35, x: 0, el: 4 };
+    const l = .29, w = .14, t = .016, j = .008; if (mode === 'sample') { const one = (x, y, z, o) => k.add('tile', rbox(l, t, w, { r: .003, wob: .0018, chip: .003, wf: 10, len: .02, grain: 'x', seed: k.rand() * 9 | 0 }), x, y, z, { c: k.tint(.12, .05), ...o }); one(-.10, .008, .11, { ry: .2 }); k.within({ x: .06, y: .002, z: -.08, ry: -.1 }, () => { one(0, .008, 0, {}); k.box('joint', .27, .012, .125, 0, .022, 0, { r: .003, wob: .002, wf: 22, len: .02 }); one(.02, .037, .003, { ry: Math.PI / 4 }); }); one(.20, .008, .12, { ry: -.6 }); return { r: .30, y: .03, el: 30 }; }
+    const a = .92, f = .42, R = (a * a + f * f) / 2 / f, y0 = 1.10, half = Math.asin(a / R), S = half * R, zf = .80, zb = -.90, C = y0 + f - R, on = (s, r, z) => [Math.sin(s / R) * r, C + Math.cos(s / R) * r, z];
+    const skin = (r, z1, down) => k.add('joint', sheet((u, v) => on(mix(down ? S : -S, down ? -S : S, u), r + (down ? 0 : .0012 * noise3(u * 60, v * 50, 1)), mix(z1, zb, v)), 60, 30, (u, v) => [u * 2 * S, v * 1.7]), 0, 0, 0, {});
+    const tiles = (r0, z1, turn, down) => herring(l, w, j, 1.9, turn, (x, z, ry) => { const c = Math.cos(ry), s = Math.sin(ry), P = clip(cutUp(rect(0, 0, w, l), 2).map(([p, q]) => [x + p * c + q * s, z - p * s + q * c]), -S, S, zb, z1); if (!P || area2(P) < 2e-4) return; const m = centre(P);
+      const g = prism(P.map(q => [q[0] - m[0], q[1] - m[1]]), t, { r: .002, bump: .0015, seed: k.rand() * 99 }); k.add('tile', bend(g, (X, Y, Z) => down ? on(m[0] - X, r0 + t - Y, m[1] + Z) : on(m[0] + X, r0 + Y, m[1] + Z)), 0, 0, 0, { c: k.tint(.13, .06) }); });
+    skin(R + .003, zf - .002, 1); tiles(R, zf, Math.PI / 4, 1); skin(R + t + .008, zf - .16, 0); tiles(R + t + .010, zf - .34, 0, 0); skin(R + 2 * t + .018, zf - .75, 0);
+    for (const s of [-1, 1]) { k.box('white', .20, y0 + .02, zf - zb - .05, s * (a + .10), (y0 + .02) / 2, (zf + zb) / 2 - .01, { r: .008, wob: .003, wf: 3 }); k.add('white', bend(rbox(.20, .34, zf - zb - .40, { r: .01, wob: .003, wf: 5, len: .05 }), (x, y, z) => { const X = s * (a + .10) + x, q = s * X; return [x, Math.min(y, y - .17 + .17) - (y > 0 ? smooth(a + .2, a - .05, q) * -.0 : 0), z]; }), s * (a + .10), y0 + .19, (zf + zb) / 2 - .18, {}); }
+    for (const z of [zf - .35, zb + .45]) { k.add('iron', tube([[-a - .22, y0 + .03, z], [a + .22, y0 + .03, z]], .010, 10), 0, 0, 0); for (const s of [-1, 1]) k.box('iron', .012, .14, .14, s * (a + .206), y0 + .03, z, { r: .003, rx: Math.PI / 4 }); } k.box('white', 2 * a + .2, y0 + f + .02, .12, 0, (y0 + f + .02) / 2, zb - .03, { r: .008, wob: .003, wf: 3 });
+    return { r: 1.32, y: .98, x: 0, z: 0, up: 1, el: 6 };
   },
 
   // A wall of cross-laminated timber: boards glued in layers that cross, the cut edges showing end grain, then wood fibre insulation
