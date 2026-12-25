@@ -463,4 +463,87 @@ const BUILD = {
     k.box('timber', ow + .02, .05, .05, 0, oh - .04, .16, { grain: 'x' }); k.within({ y: oh - .07, z: .16 }, () => mat(ow - .04, oh - .10, .42));
     return { r: 1.3, y: 1.15, x: 0 };
   },
+
+  // Rough stones laid in rough courses round a corner, with mortar (or, laid dry, earth) between them, and coping stones on edge
+  // size = usual stone height (mm), joint (mm), courses 0..1 = how level the courses run
+  rubble(k, L, mode) {
+    const sz = L.size / 1000, j = L.joint / 1000, dry = !!L.dry, stone = (w, h, d) => rbox(w, h, d, { r: Math.min(.02, h * .15), wob: sz * .06, chip: sz * .05, wf: 5 / sz * .23, len: .04, seed: k.rand() * 30 | 0 });
+    const tint = () => k.tint(.13, .05);
+    if (mode === 'sample') { [[-.13, .07, .2], [.13, .09, -.3], [0, -.12, .9]].forEach(([x, z, ry], i) => { const h = sz * k.between(.5, .75), w = sz * k.between(.9, 1.3), d = sz * k.between(.6, .9); k.add('unit', stone(w, h, d), x, h / 2, z, { ry, c: tint() }); }); return { r: .32, y: .07 }; }
+    const len = 1.95, ret = .7, H = dry ? 1.35 : 1.75, T = dry ? .55 : .45, reg = L.courses;
+    const top = (s, main) => H * (1 - .45 * smooth(main ? .35 : .5, 1, s / (main ? len : ret)));
+    let y = 0, c = 0; const tops = new Float32Array(60); while (y < H - .05) {
+      const ch = sz * mix(k.between(.55, 1.25), 1, reg) * (c === 0 ? 1.2 : 1);
+      for (const main of [true, false]) { let s = main ? (c % 2 ? 0 : sz * .6) : (c % 2 ? T : T * .5); const lim = main ? len : ret; while (s < lim) { const w = Math.min(lim - s, sz * k.between(.9, 2.1)), hh = ch - j * k.between(.6, 1.4); if (y + hh > top(s + w / 2, main)) { s += w + j; continue; }
+        const d = T / 2 + k.between(-.03, .05), mid = s + w / 2, sb = k.between(-.006, .012); if (main) { for (let q = Math.floor(s / .05); q < Math.min(60, Math.ceil((s + w) / .05)); q++) tops[q] = Math.max(tops[q], y + hh); } if (main) k.add('unit', stone(w, hh, d), -mid, y + hh / 2, -d / 2 + sb * 0 - .0, { rx: k.between(-.03, .03), ry: k.between(-.04, .04), c: tint() }); else k.add('unit', stone(d, hh, w), -d / 2, y + hh / 2, -mid, { rz: k.between(-.03, .03), ry: k.between(-.04, .04), c: tint() });
+        s += w + j * k.between(.6, 1.6); } }
+      y += ch; c++; }
+    const back = dry ? .06 : j + .016, sl = .12;                                                      // the filling behind the faces: mortar, or for a dry wall dark earth set further back. It follows the broken top
+    for (let s = 0; s < len - .01; s += sl) { const h = top(s + sl / 2, true) - sz * (dry ? 1.1 : .5); if (h > .05) k.box('joint', sl, h, T - 2 * back, -s - sl / 2, h / 2, -T / 2, { r: .01, wob: .006, wf: 4, len: .05 }); }
+    for (let s = T; s < ret - .01; s += sl) { const h = top(s + sl / 2, false) - sz * (dry ? 1.1 : .5), l = Math.min(sl, ret - s); if (h > .05) k.box('joint', T - 2 * back, h, l, -T / 2, h / 2, -s - l / 2, { r: .01, wob: .006, wf: 4, len: .05 }); }
+    if (L.cope) for (let s = .02; s < len * .55; s += sz * k.between(.32, .45)) { const h = sz * k.between(1, 1.4), w = sz * k.between(.25, .38); const base = tops[Math.min(59, Math.floor((s + w / 2) / .05))] - .01; if (base < H * .6) continue; k.add('unit', stone(w, h, T * k.between(.9, 1.05)), -s - w / 2, base + h / 2, -T / 2, { rz: k.between(-.12, .12), c: tint() }); }
+    return { r: 1.25, y: .85, x: -.55 };
+  },
+
+  // A reinforced concrete slab cast on two walls and running out over them as a sunshade, with one edge left unfinished: bars stick out
+  rcslab(k, L, mode) {
+    const t = .125, sp = .15, d = .010, bar = (x0, x1, y, z, along) => k.add('bar', tube(along === 'x' ? [[x0, y, z], [x1, y, z]] : [[z, y, x0], [z, y, x1]], d / 2, 7), 0, 0, 0, {});
+    if (mode === 'sample') { const w = .32, D = .26; k.box('unit', w, t, D, 0, t / 2, 0, { r: .003, wob: .002, wf: 9, chip: .004, len: .03 }); for (let z = -D / 2 + .04; z < D / 2; z += sp) bar(-w / 2 - .06, w / 2 + .05, .03, z, 'x'); for (let x = -w / 2 + .05; x < w / 2; x += sp) bar(-D / 2 - .05, D / 2 + .06, .03 + d, x, 'z'); return { r: .30, y: .07 }; }
+    const W = 1.9, D = 1.6, y0 = 1.45, a = -W / 2, b = W / 2, z0 = -D / 2, z1 = D / 2, open = .32;     // the east strip is left as bars only
+    k.box('white', .23, y0, D - .45, a + .115, y0 / 2, z0 + (D - .45) / 2, { r: .004, wob: .0015, wf: 3 }); k.box('white', W - .2, y0, .23, -.1, y0 / 2, z0 + .115, { r: .004, wob: .0015, wf: 3 });
+    const sx = b - open; k.box('unit', sx - a, t, D, (a + sx) / 2, y0 + t / 2, 0, { r: .004, wob: .003, wf: 6, len: .06 });
+    for (let z = z0 + .05; z < z1; z += sp) bar(a + .03, b - .02, y0 + .025, z, 'x'); for (let x = a + .05; x < b; x += sp) bar(z0 + .03, z1 - .03, y0 + .025 + d, x, 'z');
+    for (let x = a + .05; x < b - open + .2; x += sp) { const pts = [[x, y0 + .025 + d, z0 + .05], [x, y0 + .095, z0 + .25], [x, y0 + .095, z0 + .55], [x, y0 + .025 + d, z0 + .75]]; k.add('bar', tube(pts, d / 2, 7), 0, 0, 0, {}); }
+    for (const x of [sx + .3, b - .05]) k.box('board', .02, .14, D, x, y0 + .06, 0, { r: .002, grain: 'z' }); k.box('board', open, .02, D, sx + open / 2, y0 - .01, 0, { r: .002, grain: 'x' });
+    for (let z = z0 + .1; z < z1; z += .5) k.beam('timber', .07, y0 - .02, .07, sx + open / 2, (y0 - .02) / 2, z, { grain: 'y' });
+    return { r: 1.3, y: 1.0, x: 0, el: 14 };
+  },
+
+  // A flat roof on beams between two walls: steel tees with brick tiles between them (tiron), shallow brick arches between steel joists
+  // (jack arch) or round timbers with reed matting and mud. The layers above are cut back so each one shows
+  beamroof(k, L, mode) {
+    const K = L.kind, tint = (v = .1) => k.tint(v, .04), tee = (len, h = .1, f = .075, tk = .008) => { const s = { p: [], n: [], u: [], i: [] }; for (const [w, hh, y] of [[f, tk, tk / 2], [tk, h - tk, tk + (h - tk) / 2]]) { const b = rbox(len, hh, w, { r: .001, grain: 'x' }), o = s.p.length / 3; for (let i = 0; i < b.p.length; i += 3) { s.p.push(b.p[i], b.p[i + 1] + y, b.p[i + 2]); } s.n.push(...b.n); s.u.push(...b.u); s.i.push(...b.i.map(v => v + o)); } return s; };
+    const ibeam = (len, h = .15, f = .075, tk = .009) => { const s = tee(len, h - tk, f, tk), b = rbox(len, tk, f, { r: .001, grain: 'x' }), o = s.p.length / 3; for (let i = 0; i < b.p.length; i += 3) s.p.push(b.p[i], b.p[i + 1] + h - tk / 2, b.p[i + 2]); s.n.push(...b.n); s.u.push(...b.u); s.i.push(...b.i.map(v => v + o)); return s; };
+    if (mode === 'sample') {
+      if (K === 'reed') { pole(k, 'pole', [[-.18, .05, 0], [.18, .05, .01]], .045); for (let i = 0; i < 26; i++) k.add('reed', tube([[-.0, .0, -.15], [0, .003, .15]], .0045, 6), -.15 + i * .011, .102, .09, { c: tint(.14) }); k.box('mud', .2, .05, .16, .05, .13, -.12, { r: .02, wob: .008, wf: 9 }); return { r: .3, y: .08 }; }
+      if (K === 'tiron') { k.add('iron', tee(.36), 0, 0, .1, { rz: 0, rx: Math.PI, ry: 0 }); const [l, w, h] = L.tile.map(v => v / 1000); k.add('tile', rbox(l, h, w, { r: .004, wob: .0012, chip: .002, wf: 13, len: .04 }), -.05, h / 2, -.06, { ry: .3, c: tint() }); k.add('tile', rbox(l, h, w, { r: .004, wob: .0012, chip: .002, wf: 13, len: .04 }), .1, h / 2, -.12, { ry: -.2, c: tint() }); k.within({ y: .1 }, () => {}); return { r: .3, y: .06 }; }
+      k.add('iron', ibeam(.36), 0, 0, .12, {}); for (let i = 0; i < 3; i++) k.add('tile', rbox(.225, .07, .11, { r: .004, wob: .0012, chip: .002, wf: 13, len: .04 }), -.12 + i * .12, .035, -.08, { ry: .1 * i, c: tint() }); return { r: .3, y: .07 };
+    }
+    const W = 1.9, D = 1.7, y0 = 1.25, wt = .23, sx = W / 2 - wt, z0 = -D / 2, z1 = D / 2;              // walls east and west; the roof spans between them along x
+    for (const s of [-1, 1]) k.box('white', wt, y0, D, s * (W / 2 - wt / 2), y0 / 2, 0, { r: .004, wob: .0015, wf: 3 });
+    const step = (z, f) => z < z1 - f;                                                                    // layers stop short towards the south
+    if (K === 'tiron') {
+      const [l, w, h] = L.tile.map(v => v / 1000), sp = l + .012, tt = .1; for (let z = z0 + .05; z < z1; z += sp) k.add('iron', tee(W - .06, tt), 0, y0 + tt, z, { rx: Math.PI });
+      for (let z = z0 + .05 + .006; z + l < z1 + .01; z += sp) for (let x = -sx; x < sx - w / 2; x += w + .006) k.add('tile', rbox(w, h, l - .012, { r: .004, wob: .0012, chip: .002, wf: 13, len: .04 }), x + w / 2, y0 + .008 + h / 2, z + l / 2, { c: tint() });
+      const ym = y0 + .008 + h; k.box('mud', 2 * sx, .075, D - .5, 0, ym + .0375, z0 + (D - .5) / 2, { r: .01, wob: .006, wf: 5 }); const yt = ym + .075;
+      for (let z = z0; z < z1 - .95; z += .152 + .008) for (let x = -sx - (Math.round(z / .16) % 2) * .15; x < sx; x += .305 + .008) { const xa = Math.max(x, -sx), xb = Math.min(x + .305, sx); if (xb - xa < .05) continue; k.add('top', rbox(xb - xa, .038, .152, { r: .004, wob: .0012, chip: .002, wf: 13, len: .04 }), (xa + xb) / 2, yt + .019, z + .076, { c: tint() }); }
+    }
+    if (K === 'jack') {
+      const sp = .95, ah = .14, bh = .15; const zs = []; for (let z = z0 + .1; z < z1; z += sp) zs.push(z); for (const z of zs) k.add('iron', ibeam(W - .06, bh), 0, y0, z, {});
+      for (let i = 0; i < zs.length - 1 || i < 1; i++) { const za = zs[i], zb = zs[i + 1] ?? z1 + .1, span = zb - za, n = Math.ceil(span / .075);   // bricks on edge along the arch, courses across
+        for (let q = 0; q < n; q++) { const t0 = q / n, t1 = (q + 1) / n, f = t => [za + .04 + (span - .08) * t, y0 + .02 + ah * 4 * t * (1 - t)], [A, B] = [f(t0), f(t1)], ang = Math.atan2(B[1] - A[1], B[0] - A[0]); if ((A[0] + B[0]) / 2 > z1) continue;
+          for (let x = -sx + (q % 2) * .11; x < sx - .05; x += .23) { const xa = Math.max(x, -sx), xb = Math.min(x + .225, sx); k.add('tile', rbox(xb - xa, .11, Math.hypot(B[0] - A[0], B[1] - A[1]) - .008, { r: .003, wob: .001, chip: .002, wf: 13, len: .04 }), (xa + xb) / 2, (A[1] + B[1]) / 2 + .055, (A[0] + B[0]) / 2, { rx: -ang, c: tint() }); } } }
+      k.box('fill', 2 * sx, .10, D - .55, 0, y0 + bh + .03, z0 + (D - .55) / 2, { r: .005, wob: .003, wf: 6 });
+    }
+    if (K === 'reed') {
+      for (let z = z0 + .1; z < z1; z += .34) pole(k, 'pole', [[-W / 2 + .03, y0 + .05, z], [0, y0 + .045 + .01 * k.rand(), z + k.between(-.02, .02)], [W / 2 - .03, y0 + .05, z + k.between(-.03, .03)]], q => k.between(.055, .06) * (1 - .15 * q));
+      const ry = y0 + .105; for (let x = -sx; x < sx; x += .0095) k.add('reed', tube([[0, 0, z0], [0, .003 * Math.sin(x * 40), (z0 + z1) / 2], [0, 0, z1 - .02]], .0045, 5, false), x, ry, 0, { c: tint(.15) });
+      for (let z = z0 + .25; z < z1; z += .34) k.add('tie', tube([[-sx, 0, 0], [sx, 0, 0]], .003, 5), 0, ry + .004, z, {}); k.box('mud', 2 * sx, .09, D - .55, 0, ry + .05, z0 + (D - .55) / 2, { r: .03, wob: .012, wf: 4, len: .05 }); k.box('mud', 2 * sx - .3, .05, D - 1.0, -.15, ry + .12, z0 + (D - 1.0) / 2, { r: .02, wob: .008, wf: 5, len: .05 });
+    }
+    return { r: 1.3, y: 1.1, x: 0, el: 22 };
+  },
+
+  // Layers of a flat roof stacked on a slab and cut back in steps towards one corner, so each shows its thickness
+  topping(k, L, mode) {
+    const Ls = L.layers.map(q => ({ ...q, t: q.t / 1000 })), tint = (v = .06) => k.tint(v, .03);
+    const lay = (q, x0, x1, z0, z1, y) => {
+      if (q.unit) { const [l, w] = q.unit.map(v => v / 1000), j = q.joint / 1000; for (let z = z0, r = 0; z < z1 - .02; z += w + j, r++) for (let x = x0 - (r % 2) * l / 2; x < x1 - .02; x += l + j) { const xa = Math.max(x, x0), xb = Math.min(x + l, x1), zb = Math.min(z + w, z1); if (xb - xa < .03) continue; k.add(q.slot, rbox(xb - xa, q.t, zb - z, q.slot === 'tile' ? { r: .004, wob: .0012, chip: .002, wf: 13, len: .04 } : { r: .001, len: .1 }), (xa + xb) / 2, y + q.t / 2, (z + zb) / 2, { c: tint(q.slot === 'tile' ? .11 : .03) }); } if (q.slot === 'tile') k.box('bed', x1 - x0, q.t * .7, z1 - z0, (x0 + x1) / 2, y + q.t * .35, (z0 + z1) / 2, { r: .001 }); return; }
+      if (q.pour) { const p = q.pour[0] / 1000; for (let z = z0; z < z1 - .02; z += p) for (let x = x0; x < x1 - .02; x += p) { const xb = Math.min(x + p - .008, x1), zb = Math.min(z + p - .008, z1); k.box(q.slot, xb - x, q.t, zb - z, (x + xb) / 2, y + q.t / 2, (z + zb) / 2, { r: .003, wob: .001, wf: 9 }); } return; }
+      k.box(q.slot, x1 - x0, q.t, z1 - z0, (x0 + x1) / 2, y + q.t / 2, (z0 + z1) / 2, q.rough ? { r: .012, wob: .006, wf: 5, len: .05 } : { r: .0015, len: .1 });
+    };
+    if (mode === 'sample') { let y = 0; Ls.forEach((q, i) => { const s = .32 - i * .045; lay(q, -.16, -.16 + s, -.13, -.13 + s * .82, y); y += q.t; }); return { r: .32, y: .10 }; }
+    const W = 1.9, D = 1.7, a = -W / 2, b = W / 2, z0 = -D / 2, z1 = D / 2, y0 = .55; k.box('white', W - .3, y0, .23, -.15, y0 / 2, z0 + .3, { r: .004, wob: .0015, wf: 3 }); k.box('white', .23, y0, D - .4, a + .3, y0 / 2, -.2 + .0, { r: .004, wob: .0015, wf: 3 });
+    let y = y0; Ls.forEach((q, i) => { const c = i * .16; lay(q, a, b - c, z0, z1 - c * .9, y); y += q.t; });
+    return { r: 1.25, y: .7, x: 0, el: 24 };
+  },
 };
