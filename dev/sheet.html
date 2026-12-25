@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<!-- For testing only. Open http://127.0.0.1:8801/dev/sheet.html (python dev/server.py) and use the browser console:
+     await contact('test.jpg', [['fired-brick','house','noon'], ['fired-brick','sample','lamp',{az:-30}]], 2)   -> dev/shots/test.jpg
+     await thumbs(['fired-brick'])                                                                              -> thumbs/fired-brick.jpg -->
+<meta charset="utf-8"><title>Contact sheets</title><meta name="viewport" content="width=device-width"><style>body{margin:0;background:#ddd}canvas{width:1200px;height:800px;display:block}</style><canvas id="c"></canvas>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.1/three.min.js"></script>
+<script src="../textures.js"></script><script src="../shapes.js"></script><script src="../room.js"></script><script src="../materials.js"></script>
+<script>
+const errs = []; addEventListener('error', e => errs.push(e.message + ' ' + e.filename + ':' + e.lineno)); const _e = console.error; console.error = (...a) => { errs.push(a.join(' ').slice(0, 3000)); _e(...a); };
+const c = document.getElementById('c'), find = id => MATERIALS.find(m => m.id === id), room = Room(c, find), size = (w, h) => { c.style.width = w + 'px'; c.style.height = h + 'px'; return new Promise(r => setTimeout(r, 40)); };
+const save = (name, url) => fetch('/__save?name=' + name, { method: 'POST', body: url }).then(r => r.text());
+const snap = async (id, mode, light = 'morning', view) => { room.setLight(light); room.show([{ id, mode }]); room.home(true); Object.assign(room.view, view); room.draw(); const im = new Image(); im.src = c.toDataURL('image/jpeg', .9); await im.decode(); return im; };
+async function contact(name, jobs, cols, W = 800, H = 560) {       // jobs [[id, 'house' | 'sample', light, view]]
+  await size(W, H); const o = document.createElement('canvas'), g = o.getContext('2d'), info = []; o.width = cols * W; o.height = Math.ceil(jobs.length / cols) * H;
+  for (const [i, j] of jobs.entries()) { try { g.drawImage(await snap(...j), i % cols * W, Math.floor(i / cols) * H, W, H); const P = room.items[0]; info.push(`${j[0]}/${j[1]} ${Math.round(P.tris / 1000)}k ${P.ms}ms`); } catch (e) { info.push(j[0] + '/' + j[1] + ' FAILED ' + e.message); } }
+  await save(name, o.toDataURL('image/jpeg', .88)); return info;
+}
+async function thumbs(ids) {                                       // 336 x 252, drawn at 900 x 675 and made smaller in two steps
+  await size(900, 675); const small = (im, w, h) => { const o = document.createElement('canvas'), g = o.getContext('2d'); o.width = w; o.height = h; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, w, h); return o; };
+  for (const id of ids) { const t = find(id).look.thumb || {}, im = await snap(id, t.mode || 'house', t.light, { zoom: 1.12, ...t.view }); await save(id + '.jpg&to=thumbs', small(small(im, 672, 504), 336, 252).toDataURL('image/jpeg', .82)); } return ids.length;
+}
+</script>
