@@ -312,4 +312,45 @@ const BUILD = {
     }
     return { r: 1.12, y: .12, x: 0, el: 30, sunk: Math.max(0, d - .14) + .06 };
   },
+
+  // A timber stud wall built up layer by layer and cut back in steps, so every layer shows: studs, sheathing, wrap and the outer skin
+  // (painted boards, fibre cement planks, board and batten, three-coat stucco) or, seen from the room, insulation and drywall
+  framewall(k, L, mode) {
+    const sample = mode === 'sample', W = sample ? .44 : 1.9, H = sample ? .34 : 2.02, ret = sample ? 0 : .75, sk = L.skin, inside = sk === 'drywall' || sk === 'batt', cs = .406, sd = .089, st = .038, sh = .012;
+    const tint = (v = .1) => k.tint(v, .04), side = (f) => { f(W, 1); if (ret) k.within({ ry: Math.PI / 2 }, () => f(ret, -1)); };   // f(length, dir): build one face running from the corner along -x (main) or, turned, along the return
+    // the frame: studs at 406 mm, a bottom plate and a double top plate. Studs stand behind the face z = -sh
+    side((len, dir) => { const X = v => -dir * v, zc = -sh - sd / 2, xs = []; for (let x = dir > 0 ? st / 2 : sd + sh + st / 2; x < len - st / 2 + .001; x += cs) xs.push(x); if (dir > 0 && len - xs[xs.length - 1] > .1) xs.push(len - st / 2);
+      for (const x of xs) k.beam('stud', st, H - 3 * st, sd, X(x), st + (H - 3 * st) / 2, zc, { grain: 'y', c: tint() }); k.beam('stud', len, st, sd, X(len / 2), st / 2, zc, { grain: 'x', c: tint() }); for (const y of [H - 1.5 * st, H - .5 * st]) k.beam('stud', len, st, sd, X(len / 2), y, zc, { grain: 'x', c: tint() }); });
+    const reach = f => sample ? W * f : W * f, cut = (len, f, dir) => dir < 0 ? len : len * f;                   // outer layers stop shorter on the main face, so the ones under them show
+    const sheet = (slot, f, z, t, o = {}) => side((len, dir) => { const l = cut(len, f, dir); k.box(slot, l, H - (o.drop || 0), t, -dir * l / 2, (H + (o.drop || 0)) / 2, z + t / 2, { r: .0008, len: .2, grain: o.grain || 'y', c: o.c || tint(.04), ...o.box }); });
+    if (inside) {                                                                                  // seen from the room: insulation between the studs, then drywall, tape and paint
+      side((len, dir) => { for (let x = dir > 0 ? st : sd + sh + st; x < len - st - .05; x += cs) { const w = Math.min(cs - st, len - st - x), batt = bend(rbox(w + .004, H - 4 * st, sd - .006, { r: .02, wob: .004, wf: 7, len: .04, seed: x * 9 | 0 }), (X, Y, Z) => [X, Y, Z + (Z > 0 ? .002 * Math.cos(X / w * Math.PI) : 0)]); k.add('batt', batt, -dir * (x + w / 2), st + (H - 4 * st) / 2 + .002, -sh - sd / 2 - .002, { c: tint(.06) }); } });
+      if (L.surf.sheath) side((len, dir) => k.box('sheath', len, H, sh, -dir * len / 2, H / 2, -sh - sd - sh / 2, { r: .001, grain: 'y', c: tint(.04) }));
+      const dw = .0127, f = sk === 'drywall' ? .62 : .45; side((len, dir) => { const l = cut(len, f, dir); if (dir < 0) return; const seams = [], pw = 1.22; for (let x = 0; x < l; x += pw) { const w = Math.min(pw, l - x); k.box('unit', w - .002, H - .012, dw, -(x + w / 2), H / 2 + .006, -sh + dw / 2 + .0002, { r: .0012, c: tint(.025) }); if (x > 0) seams.push(x); }
+        if (L.surf.screw) for (let x = st / 2; x < l; x += cs) for (let y = .15; y < H - .1; y += .30) k.add('screw', tube([[0, 0, 0], [0, 0, .0008]], .0045, 10), -x, y, -sh + dw + .0002, {});
+        if (L.surf.tape) for (const x of seams) k.box('tape', .055, H - .03, .0012, -x, H / 2 + .006, -sh + dw + .0008, { r: .0005, wob: .0004, wf: 9, c: tint(.02) });
+        if (L.surf.coat0) k.box('coat0', l * .55, H - .02, .0015, -l * .55 / 2, H / 2 + .006, -sh + dw + .0016, { r: .0006, wob: .0003, wf: 5 }); });
+      return sample ? { r: .30, y: .17, x: -.2, el: 20 } : { r: 1.32, y: 1.0, x: -.6 };
+    }
+    sheet('sheath', sk === 'bare' ? .5 : .94, -sh, sh, { box: { r: .0008 } }); if (L.surf.paper) sheet('paper', .84, 0, .0008, { c: [1, 1, 1] });
+    const z0 = .0012;
+    if (sk === 'stucco') {                                                                         // metal lath, then scratch, brown and finish coats, each torn back further
+      side((len, dir) => { const l = cut(len, .78, dir); k.add('lath', bend(rbox(l, H - .04, .0012, { r: .0003, len: .05 }), (x, y, z) => [x, y, z + .0008 * Math.sin(x * 260) * Math.sin(y * 140)]), -dir * l / 2, H / 2 - .01, z0 + .0006, {}); });
+      if (!sample) [[.010, .9, .66], [.010, .84, .45], [.004, .8, .25]].forEach(([t, hi, at], i) => coat(k, 'coat' + i, { t, off: z0 + .0014 + [0, .010, .020][i], len: W * (1 - i * .12), ret, R: .006, wave: .0015, wf: 4, top: torn(H * hi, H * (hi - .5), at, .5, 3 + i * 7, .05) }));
+      else [.010, .010, .004].forEach((t, i) => k.box('coat' + i, W * (.8 - i * .22), H * (.9 - i * .2), t, -W * (.8 - i * .22) / 2, H * (.9 - i * .2) / 2, z0 + .0014 + [0, .010, .020][i] + t / 2, { r: .002, wob: .0015, wf: 9 }));
+      return sample ? { r: .30, y: .17, x: -.2, el: 20 } : { r: 1.32, y: 1.0, x: -.6 };
+    }
+    if (sk === 'clapboard' || sk === 'fibre') {                                                    // lapped boards, thin at the top and thick at the butt, each over the one below
+      const bw = sk === 'fibre' ? .21 : .15, ex = sk === 'fibre' ? .178 : .115, tt = sk === 'fibre' ? .008 : .005, tb = sk === 'fibre' ? .008 : .016;
+      const board = (l, seed) => bend(rbox(l, bw, tb, { r: .0012, len: .1, seed, grain: 'x', wob: sk === 'fibre' ? 0 : .0004, wf: 14 }), (x, y, z) => { const t = clamp(.5 - y / bw, 0, 1), th = mix(tt, tb, t) / tb; return [x, y, (z + tb / 2) * th]; });
+      side((len, dir) => { const l0 = cut(len, .66, dir); for (let r = 0, y = .03; y + bw < H + .02; r++, y += ex) { const lim = dir < 0 ? len + .03 : l0 * (1 - .4 * smooth(.2, 1, r * ex / H)) + (r % 2) * .06; let x = dir < 0 ? -.03 : .03 * 0; while (x < lim) { const l = Math.min(lim - x, k.between(1.2, 2.4)); k.add('unit', board(l - .002, k.rand() * 9 | 0), -dir * (x + l / 2), y + bw / 2, z0 + .0006 + (bw - ex) / bw * 0, { rx: -Math.atan((tb - tt) / bw) * .9, c: tint(.03) }); x += l; } } });
+    }
+    if (sk === 'falu') {                                                                            // boards up the wall with battens over the gaps, rough sawn and painted
+      const bw = .195, bt = .022, gap = .012, aw = .05, at = .019; side((len, dir) => { const l = cut(len, .68, dir); for (let x = dir < 0 ? -.02 : .02, i = 0; x < l; x += bw + gap, i++) { const top = dir < 0 ? H : H - .35 * smooth(l * .5, l, x) * k.rand(); k.add('unit', rbox(bw, top - .02, bt, { r: .0015, len: .1, seed: i % 9, grain: 'y', wob: .0006, wf: 9 }), -dir * (x + bw / 2), top / 2 + .01, z0 + bt / 2, { c: tint(.05) });
+        if (x + bw + gap / 2 < l - .02) k.add('unit', rbox(aw, top - .02, at, { r: .0015, len: .1, seed: (i + 4) % 9, grain: 'y', wob: .0006, wf: 9 }), -dir * (x + bw + gap / 2), top / 2 + .01, z0 + bt + at / 2, { c: tint(.05) }); } });
+    }
+    if (sk === 'bare') { side((len, dir) => { const l = cut(len, .6, dir); for (let y = .25; y < H; y += .30) for (let x = st / 2; x < l; x += cs) k.add('steel', tube([[0, 0, 0], [0, 0, .001]], .0028, 8), -dir * x, y, .0002, {}); }); }
+    if (L.surf.trim && !sample) { const tz = sk === 'falu' ? .045 : .03; k.beam('trim', .10, H, .022, -.05 + tz * 0 - .0, H / 2, tz + .011, { grain: 'y' }); k.beam('trim', .022, H, .10, tz + .011, H / 2, -.05 + .022, { grain: 'y' }); }
+    return sample ? { r: .30, y: .17, x: -.2, el: 20 } : { r: 1.32, y: 1.0, x: -.6 };
+  },
 };
