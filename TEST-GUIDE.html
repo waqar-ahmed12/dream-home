@@ -57,7 +57,8 @@ textarea::placeholder { color: var(--soft); opacity: 1; }
 <h2>How to start</h2>
 <ol>
 <li>While there is power, charge the laptop and the phone. Send this file to your phone too, so that you can read it when the laptop is empty.</li>
-<li>Press this button. The room opens in a second tab. (It does not work inside the Claude app. Open this file from the folder with a double-click.)<br><a class="btn" href="index.html" target="room">Open the room</a></li>
+<li>Open this file from the folder with a double-click, so that Edge shows it. The room does not work inside the Claude app.</li>
+<li>Press this button. The room opens in a second tab.<br><a class="btn" href="index.html" target="room">Open the room</a></li>
 <li>Do one part. Then stop, or go on with the next one.</li>
 <li>After each step choose <b>Good</b> or <b>Problem</b>. For a problem, write one line about what you saw. Example: “The door hangs in the air.”</li>
 </ol>
@@ -171,7 +172,7 @@ textarea::placeholder { color: var(--soft); opacity: 1; }
 </ol>
 <ol class="steps">
 <li data-t="6.1"><p>Look at the first picture on the phone.</p>
-<p class="see"><b>You should see:</b> the brick wall on top, and four tabs below it: Library, Facts, Compare, My house.</p></li>
+<p class="see"><b>You should see:</b> the brick wall on top, and four tabs below it: Library, Facts, Compare, My house. <b>Low detail</b> is already on (white button).</p></li>
 <li data-t="6.2"><p>Turn the wall with one finger. Zoom with two fingers.</p>
 <p class="see"><b>You should see:</b> it follows your fingers. A little slower than on the laptop is all right.</p></li>
 <li data-t="6.3"><p>Push the row of light buttons to the left. Press <b>Rain</b>, then <b>Lamp light</b>.</p>
@@ -188,7 +189,9 @@ textarea::placeholder { color: var(--soft); opacity: 1; }
 <div class="in">
 <p>The laptop has two graphics chips. The room was tested on the small one, from AMD. This part tries the strong one, the RTX 5050.</p>
 <p>This browser draws with: <b id="gpu">not known</b></p>
-<h3>How to switch Edge to the RTX 5050</h3>
+<h3>First: does Windows see the strong chip?</h3>
+<p>Right-click on the Start button, choose <b>Device Manager</b> and open <b>Display adapters</b>. If NVIDIA has a small yellow sign, Windows has stopped the chip. Restart the laptop once (<b>Restart</b>, not Shut down) and look again. If the sign is still there, choose <b>Problem</b> in 7.1 and leave out the rest.</p>
+<h3>Then: switch Edge to the RTX 5050</h3>
 <ol>
 <li>Open <b>Settings</b>, then <b>System</b>, <b>Display</b>, <b>Graphics</b>.</li>
 <li>Look for <b>Microsoft Edge</b> in the list of apps. If it is missing, press <b>Add desktop app</b> and choose <code>C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe</code></li>

@@ -66,7 +66,7 @@ Then open `http://<address of the laptop>:8800` on the phone. `ipconfig` shows t
 node test.js
 ```
 
-It checks the facts, the sources, `STAGE1.md`, the card pictures and the height of the sun. `node test.js links` also opens every source link.
+It checks the facts, the sources, `STAGE1.md`, the numbers and questions repeated in `TEST-GUIDE.html`, the card pictures and the height of the sun. `node test.js links` also opens every source link.
 
 ```powershell
 node dev/checkall.js
@@ -98,17 +98,17 @@ Pictures without a browser: `npm i --prefix ../tools pngjs @napi-rs/canvas` once
 - The list was hidden on a sideways phone, the keyboard lost its place, "Copy my list" failed over plain http, "Yes. Yes." on 47 fact sheets.
 - The room needed the internet for its 3D library.
 
-**Tested on the final version:** all pieces and samples in five lights, full and low detail; the page at 1536×730, 360×740, 812×375, 700×900, in light and dark theme, with and without internet; filters, search, 79 fact sheets, compare, tray, copy button, keyboard.
+**Tested on the final version:** all pieces and samples in five lights, full and low detail; the page at 1536×730, 360×740, 812×375, 700×900, in light and dark theme, with and without internet; filters, search, 79 fact sheets, compare, tray, copy button, keyboard. The test guide was followed step by step: in Edge from the folder without internet, closed and opened again, and the phone part over Wi-Fi in a phone-sized window.
 
 **Speed**, measured on the laptop's built-in AMD graphics, not on the RTX 5050: one frame about 12 ms, at most 21 ms; low detail about 6 ms. Four heavy pieces in Compare: 21 to 34 ms. Opening a piece: about 0.1 s, at most 0.7 s.
 
 ## Known problems
 
-- Not tested: the real phone and the RTX 5050.
+- Not tested: the real phone and the RTX 5050. On 26 December Windows had stopped that chip with an error, so the browser could not use it. Part 7 of the test guide says what to do.
 - Memory: up to about 575 MB of textures in full detail and 100 MB in low detail, plus 128 MB for the shadow.
 - Small things left as they are: thin white outlines at the foot of some samples at noon; joints of the light concrete block (`aac`) are faint in lamp light; three ceilings touch the sides of the picture on a tall narrow screen.
 - The MIT thesis (`dspace.mit.edu/handle/1721.1/37358`) blocks automatic reading. It supports one estimated sentence about the Catalan vault today.
-- `node test.js links` names about ten links that refuse scripts or answer slowly (UNESCO, the Met, MIT, Daily Times, The Friday Times, the Internet Archive). Open those by hand.
+- `node test.js links` names about eight links that refuse scripts or answer slowly (UNESCO, the Met, MIT, Daily Times, The Friday Times, the Internet Archive). Open those by hand.
 - Prices are official rates for July to December 2026. From January 2027 they are old.
 
 ## Things that exist only on the laptop
