@@ -85,12 +85,12 @@ function Kit(seed) {
   const slots = {}, m4 = new THREE.Matrix4(), e = new THREE.Euler(), q = new THREE.Quaternion(), P0 = new THREE.Vector3(), S0 = new THREE.Vector3(1, 1, 1), rand = rng(seed), stack = [new THREE.Matrix4()], M = new THREE.Matrix4();
   const k = {
     slots, rand, between: (a, b) => a + (b - a) * rand(), pick: a => a[rand() * a.length | 0],
-    // a slightly different colour for every piece: v = lighter or darker, h = warmer or cooler
+    // a slightly different colour for every piece: v = lighter or darker, h = warmer or cooler. A shape can also carry a shade for every point (s)
     tint: (v = .1, h = .03) => { const a = 1 + (rand() * 2 - 1) * v, b = (rand() * 2 - 1) * h; return [a * (1 + b), a, a * (1 - b)]; },
     add(slot, s, x = 0, y = 0, z = 0, o = {}) {                    // o: rx ry rz, c colour, uv offset (default random), flat = no random offset
       const g = slots[slot] ??= { p: [], n: [], u: [], c: [], i: [] }, b = g.p.length / 3, c = o.c || [1, 1, 1], uo = o.uv ? o.uv[0] : o.flat ? 0 : rand() * 7, vo = o.uv ? o.uv[1] : o.flat ? 0 : rand() * 7;
       M.multiplyMatrices(stack[stack.length - 1], m4.compose(P0.set(x, y, z), q.setFromEuler(e.set(o.rx || 0, o.ry || 0, o.rz || 0, 'YXZ')), S0)); const t = M.elements, n = s.p.length;
-      for (let i = 0; i < n; i += 3) { const X = s.p[i], Y = s.p[i + 1], Z = s.p[i + 2], A = s.n[i], B = s.n[i + 1], C = s.n[i + 2]; g.p.push(t[0] * X + t[4] * Y + t[8] * Z + t[12], t[1] * X + t[5] * Y + t[9] * Z + t[13], t[2] * X + t[6] * Y + t[10] * Z + t[14]); g.n.push(t[0] * A + t[4] * B + t[8] * C, t[1] * A + t[5] * B + t[9] * C, t[2] * A + t[6] * B + t[10] * C); g.c.push(c[0], c[1], c[2]); }
+      for (let i = 0; i < n; i += 3) { const X = s.p[i], Y = s.p[i + 1], Z = s.p[i + 2], A = s.n[i], B = s.n[i + 1], C = s.n[i + 2]; g.p.push(t[0] * X + t[4] * Y + t[8] * Z + t[12], t[1] * X + t[5] * Y + t[9] * Z + t[13], t[2] * X + t[6] * Y + t[10] * Z + t[14]); g.n.push(t[0] * A + t[4] * B + t[8] * C, t[1] * A + t[5] * B + t[9] * C, t[2] * A + t[6] * B + t[10] * C); const v = s.s ? s.s[i / 3] : 1; g.c.push(c[0] * v, c[1] * v, c[2] * v); }
       for (let i = 0; i < s.u.length; i += 2) g.u.push(s.u[i] + uo, s.u[i + 1] + vo); for (const v of s.i) g.i.push(v + b); return k;
     },
     box: (slot, w, h, d, x, y, z, o = {}) => k.add(slot, rbox(w, h, d, o), x, y, z, o),
@@ -200,6 +200,11 @@ function openWall(k, slot, W, H, T, z, [x0, x1, y0, y1]) {
 }
 // Lean a flat piece against a small block of wood. f builds it standing on y = 0, its front at z = 0 and its back at z = -d
 const lean = (k, { x = 0, z = 0, ry = 0, tilt = .3, d = .03, w = .3, h = .07 }, f) => k.within({ x, z, ry }, () => { k.within({ y: d * Math.sin(tilt), rx: -tilt }, f); k.beam('board', w, h, .045, 0, h / 2, -d * Math.cos(tilt) - h * Math.tan(tilt) - .0225, { grain: 'x' }); });
+// A small piece of roof on the table. f builds it with x across, y up the slope and z out of the roof, reaching `under` below z = 0; a block of wood holds its upper end
+const ramp = (k, { s, w, tilt = .42, under = 0, z = .17 }, f) => { const c = Math.cos(tilt), n = Math.sin(tilt), d = s * .8 * c, h = (d - .0225) * n / c; k.within({ y: under * c, z, rx: tilt - Math.PI / 2 }, f); k.beam('board', w * .8, h, .045, 0, h / 2, z - under * n - d, { grain: 'x' }); };
+// Rolled steel along x, standing on y = 0: a tee with its flat side down, and a joist. h high, f wide, tk thick
+const steelBars = (len, bars) => { const s = { p: [], n: [], u: [], i: [] }; for (const [w, h, y] of bars) { const b = rbox(len, h, w, { r: .001, grain: 'x', len: .2 }), o = s.p.length / 3; for (let i = 0; i < b.p.length; i += 3) s.p.push(b.p[i], b.p[i + 1] + y, b.p[i + 2]); s.n.push(...b.n); s.u.push(...b.u); s.i.push(...b.i.map(v => v + o)); } return s; };
+const tee = (len, h, f, tk) => steelBars(len, [[f, tk, tk / 2], [tk, h - tk, (h + tk) / 2]]), ibeam = (len, h, f, tk) => steelBars(len, [[f, tk, tk / 2], [tk, h - 2 * tk, h / 2], [f, tk, h - tk / 2]]);
 // A round relief that looks south. f(t, angle) = its height, t from 0 in the middle to 1 at the rim R
 const relief = (R, n, m, f) => sheet((a, t) => { const A = -a * Math.PI * 2; return [Math.cos(A) * R * t, Math.sin(A) * R * t, f(t, A)]; }, n, m, (a, t) => [a * R * 3, t * R]);
 
@@ -394,36 +399,40 @@ const BUILD = {
   },
 
   // A sloping roof on rafters over a white wall: corrugated iron on purlins, asphalt shingles or standing-seam metal on boards and felt,
-  // or slates hung on battens. The covering is cut back towards the ridge so the layers under it show
+  // or slates hung on battens. The covering is cut back towards the ridge so the layers under it show. The sample is a small cut of the same roof
   pitched(k, L, mode) {
-    const K = L.kind, tint = (v = .08, h = .03) => k.tint(v, h);
-    const corr = (w, l, seed) => { const wv = L.wave / 1000, dp = L.depth / 1000, th = .0011, n = Math.max(12, Math.round(w / wv * (DETAIL > .7 ? 10 : 6))), f = d => (a, b) => [(a - .5) * w, (b - .5) * l + .0015 * noise3(a * 3, b * 3, seed), dp / 2 * Math.cos((a - .5) * w / wv * Math.PI * 2) + d]; return [sheet(f(0), n, 3, (a, b) => [a * w, b * l]), sheet((a, b) => f(-th)(1 - a, b), n, 3, (a, b) => [a * w, b * l])]; };
-    const panel = (l, seed) => { const w = L.width / 1000, rib = L.rib / 1000, s = rbox(w - .03, l, .0007, { r: .0003, len: .05, grain: 'y', seed }); return bend(s, (x, y, z) => [x, y, z + .0015 * Math.max(0, 1 - Math.abs(x) / (w / 2 - .03)) * noise3(y * 4, seed, 1) + (Math.abs(x) > w / 2 - .06 ? .002 : 0)]); };
-    const rib = l => tube([[0, -l / 2, 0], [0, l / 2, 0]], .011, 10, true), slate = (w, l, seed) => { const s = rbox(w, l, L.unit[2] / 1000, { r: .0015, wob: .0012, chip: .0025, wf: 22, len: .03, seed }); return s; };
-    if (mode === 'sample') {
-      if (K === 'corrugated') { const [a, b] = corr(.42, .30, 1); k.add('unit', a, 0, .012, 0, { rx: -Math.PI / 2, ry: .25 }); k.add('raw', b, 0, .012, 0, { rx: -Math.PI / 2, ry: .25 }); const [c, d] = corr(.30, .22, 2); k.within({ y: .05, z: -.14, rx: -1.0, ry: -.2 }, () => { k.add('unit', c, 0, .1, 0, {}); k.add('raw', d, 0, .1, 0, {}); }); return { r: .33, y: .08 }; }
-      if (K === 'seam') { k.within({ y: .02, rx: -Math.PI / 2 + .25 }, () => { const w = L.width / 1000; for (const x of [-w / 2, w / 2]) { k.add('unit', panel(.34, x > 0 ? 2 : 1), x, 0, 0, { c: tint(.02) }); } k.add('unit', rib(.34), 0, 0, .014, {}); k.box('deck', w * 2 + .04, .36, .018, 0, 0, -.01, { grain: 'x' }); }); return { r: .36, y: .10 }; }
-      const [w, l] = L.unit.map(v => v / 1000), one = (x, z, ry, o = {}) => k.add('unit', K === 'slate' ? slate(w, l, k.rand() * 9 | 0) : rbox(Math.min(w * 3, 1.0) * (K === 'asphalt' ? .34 : 1), l, .004, { r: .0008, len: .05 }), x, (o.y || 0) + .003, z, { rx: -Math.PI / 2, ry, c: tint() });
-      one(-.12, .04, .2); one(.12, .06, -.15, { y: .006 }); one(.0, -.08, .05, { y: .012 }); if (K === 'asphalt') { const strip = rbox(.92, l, .0035, { r: .0006, len: .05 }); k.add('unit', strip, 0, .02, -.18, { rx: -Math.PI / 2 + .9, c: tint() }); }
-      return { r: .34, y: .08 };
+    const K = L.kind, sample = mode === 'sample', tint = (v = .08, h = .03) => k.tint(v, h), wv = L.wave / 1000, dp = L.depth / 1000, [uw, ul, ut] = (L.unit || [0, 0, 0]).map(v => v / 1000), g = L.gauge / 1000, pw = L.width / 1000;
+    const corr = (n, l, x, y, z) => { const w = n * wv, m = n * (DETAIL > .7 ? 10 : 6), f = d => (a, b) => [(a - .5) * w, (b - .5) * l, dp / 2 * Math.cos((a - .5) * n * Math.PI * 2) + d + .0008 * noise3(a * 3 + x, b * 3 + y, 1)], uv = (a, b) => [a * w, b * l]; k.add('unit', sheet(f(0), m, 8, uv), x, y, z + dp / 2, {}); k.add('raw', sheet((a, b) => f(-.0011)(1 - a, b), m, 8, uv), x, y, z + dp / 2, {}); };
+    const screw = (x, y, z) => { k.add('steel', tube([[x, y, z], [x, y, z + .002]], .011, 12), 0, 0, 0); k.add('steel', tube([[x, y, z + .002], [x, y, z + .007]], .0055, 6), 0, 0, 0); };
+    const pan = (l, x) => k.add('unit', bend(rbox(pw - .003, l, .0008, { r: .0003, len: .04, grain: 'y' }), (X, Y, Z) => [X, Y, Z + .004 * smooth(pw / 2, pw / 2 - .08, Math.abs(X)) * Math.max(0, .5 + noise3(X * 5 + x, Y * 4, 1))]), x, l / 2, .0018, { c: tint(.02) });
+    const seam = (l, x) => { const h = L.rib / 1000, c = tint(.02); k.box('unit', .004, l, h, x, l / 2, h / 2, { r: .001, len: .2, grain: 'y', c }); k.box('unit', .007, l, h * .4, x + .0045, l / 2, h * .78, { r: .002, len: .2, grain: 'y', c }); };   // two edges folded over each other
+    const unit = (w, h, x, y, z, lean) => k.add('unit', rbox(w, h, ut, K === 'slate' ? { r: .0015, wob: .0012, chip: .0025, wf: 22, len: .03, seed: k.rand() * 9 | 0 } : { r: .0006, len: .05, seed: k.rand() * 9 | 0 }), x, y + h / 2, z + Math.sin(lean) * (ul - h / 2) + ut / 2, { rx: -lean, rz: K === 'slate' ? k.between(-.006, .006) : 0, c: tint(.07, .02) });
+    const lean = ut ? Math.atan(ut * (K === 'slate' ? 1.25 : 1.02) / g) : 0;                          // a piece rests on the ones below, so its lower edge stands up
+    if (sample) {
+      const S = .34, W = .44, boards = K !== 'corrugated'; ramp(k, { s: S, w: W, under: boards ? .018 : .04 }, () => {
+        if (boards) { for (let i = 0; i < 3; i++) k.beam('deck', W, .112, .018, 0, .057 + i * .1135, -.009, { grain: 'x' }); k.box('felt', W, .31, .0012, 0, .155, .0006, { r: .0003 }); }
+        if (K === 'corrugated') { for (const y of [.05, .29]) k.beam('timber', W, .05, .04, 0, y, -.02, { grain: 'x' }); corr(3, .34, -wv, .17, 0); corr(3, .30, wv, .19, .0014); for (const x of [-2, 0, 2]) for (const y of [.055, .29]) screw(x * wv, y, dp + .002); }
+        if (K === 'seam') k.within({ x: -.02 }, () => { const cut = (x0, x1, l) => k.add('unit', bend(rbox(x1 - x0, l, .0008, { r: .0003, len: .04, grain: 'y' }), (X, Y, Z) => [X, Y, Z + .003 * smooth(.09, .03, Math.abs(X)) * Math.max(0, .5 + noise3(X * 9 + x0, Y * 8, 1))]), (x0 + x1) / 2, l / 2, .0018, { c: tint(.02) }); cut(-.18, -.0015, .25); cut(.0015, .23, S); seam(.25, 0); });
+        if (K === 'asphalt') for (const [y, h, X] of [[0, .235, [-.22, .085, .222]], [g, S - g, [-.03, .222]]]) X.slice(1).forEach((x, i) => unit(x - X[i] - .006, h, (x + X[i]) / 2, y, .0012, lean));
+        if (K === 'slate') { for (const y of [.03, .135, .24]) k.beam('batten', W, .04, .02, 0, y + .02, .0112, { grain: 'x' }); for (const [y, xs] of [[0, [-.112, .112]], [g, [0]], [2 * g, [.10]]]) for (const x of xs) unit(Math.min(uw, .22), Math.min(ul, S - y), x, y, .0212, lean); }
+      }); return { r: .29, y: .075, z: .02, el: 30 };
     }
     const W = 1.95, S = 1.75, pitch = L.pitch * Math.PI / 180, y0 = 1.32, lim = (x, f) => S * (1 - f * smooth(-.1, W / 2, x));   // how far up the slope a layer reaches, less towards the east
     k.within({ x: 0, y: y0, z: .62, rx: pitch - Math.PI / 2 }, () => {                                 // inside: x across, y up the slope, z out of the roof
       for (let x = -W / 2 + .12; x < W / 2; x += .57) k.beam('timber', .05, S + .42, .15, x, S / 2 - .10, -.075, { grain: 'y', r: .004 });
-      if (K === 'corrugated') {                                                                            // purlins across the rafters, sheets screwed to them
-        for (let y = .05; y < S; y += .58) k.beam('timber', W + .1, .075, .05, 0, y, .025, { grain: 'x' });
-        const sw = .84, sl = 1.25, wv = L.wave / 1000, n = Math.ceil(W / (sw - wv)) + 1; for (let r = 0; r < 2; r++) for (let c = 0; c < n; c++) { const x = -W / 2 + c * (sw - wv) + sw / 2 - .05, y = r ? sl - .15 + sl / 2 : sl / 2 - .06; if (r && x > -.35) continue; if (x - sw / 2 > W / 2 - .05) continue; const [a, b] = corr(sw, sl, c + r * 7), z = .05 + L.depth / 2000 + .001 + r * .007 + c * .0016; k.add('unit', a, x, y, z, { rx: r ? .004 : 0 }); k.add('raw', b, x, y, z, {}); }
-      } else {
-        for (let y = .02; y < S + .1; y += .147) { const reach = W * (1 - .35 * smooth(.6, 1, y / S)); k.beam('deck', W + .02, .143, .018, 0, y + .07, -.009, { grain: 'x', c: tint(.12, .04) }); }
-        for (const [x0, x1, top] of [[-W / 2, .25, S * .97], [.25, W / 2, S * .70]]) k.box('felt', x1 - x0, top, .0012, (x0 + x1) / 2, top / 2, .0006, { r: .0003 });
-        if (K === 'seam') { const w = L.width / 1000, n = Math.ceil(W / w); for (let c = 0; c < n; c++) { const x = -W / 2 + c * w + w / 2; if (x + w / 2 > W / 2 + .01) break; const l = lim(x, .45); k.add('unit', panel(l, c), x, l / 2, .0018, { c: tint(.02) }); k.add('unit', rib(l), x - w / 2, l / 2, .012, {}); } }
-        if (K === 'asphalt') { const [tw, tl, tt] = L.unit.map(v => v / 1000), g = L.gauge / 1000; for (let r = 0, y = 0; y < S - tl * .4; r++, y += g) for (let x = -W / 2 - (r % 2) * tw / 2; x < W / 2; x += tw) { const xc = x + tw / 2; if (y + tl > lim(xc, .5) + .02) continue; const w = Math.min(tw - .006, W / 2 - x, x + tw > -W / 2 ? tw : 0); if (w < .03) continue; k.add('unit', rbox(w, tl, tt, { r: .0006, len: .05, seed: r % 9 }), Math.max(x, -W / 2) + w / 2, y + tl / 2, .0012 + tt / 2 + r * .0001, { rx: -.012, c: tint(.06, .02) }); } }
-        if (K === 'slate') { const [sw, sl, stt] = L.unit.map(v => v / 1000), g = L.gauge / 1000;
-          for (let y = .03; y < S; y += g) { if (y > lim(-W / 2, .6)) break; const reach = W; k.beam('batten', W, .05, .025, 0, y, .0012 + .0125, { grain: 'x' }); }
-          for (let r = 0, y = 0; y < S - sl * .3; r++, y += g) for (let x = -W / 2 - (r % 2) * sw / 2; x < W / 2; x += sw + .004) { const w = Math.min(sw, W / 2 - x), xc = x + sw / 2; if (y + sl > lim(xc, .62) || w < .05) continue; k.add('unit', slate(Math.min(sw, w), sl, k.rand() * 9 | 0), x + Math.min(sw, w) / 2, y + sl / 2, .027 + stt / 2 + r * .0002, { rx: -.03, rz: k.between(-.006, .006), c: tint(.07, .02) }); } }
+      if (K === 'corrugated') {                                                                            // purlins across the rafters, sheets screwed to them: a full row below, one sheet of the row above
+        const P = [.03, .46, .90, 1.36, 1.80]; for (const y of P) k.beam('timber', W + .06, .075, .05, 0, y, .025, { grain: 'x' });
+        [[-8, 11, .46, 0], [2, 11, .46, 0], [10, 7, .46, 0], [-8, 11, 1.34, 2]].forEach(([x, n, yc, p], c) => { const z = .05 + c * .0014; corr(n, 1.04, x * wv, yc, z); for (const y of P.slice(p, p + 3)) for (let i = -(n >> 1) + 1; i < n / 2; i += 3) screw((x + i) * wv, y, z + dp + .001); });
+        return;
       }
+      for (let y = .02; y < S + .1; y += .147) k.beam('deck', W + .02, .143, .018, 0, y + .07, -.009, { grain: 'x', c: tint(.12, .04) });
+      for (const [x0, x1, top] of [[-W / 2, .25, S * .97], [.25, W / 2, S * .70]]) k.box('felt', x1 - x0, top, .0012, (x0 + x1) / 2, top / 2, .0006, { r: .0003 });
+      if (K === 'seam') for (let x = -W / 2, l = lim(x, .45); ; x += pw) { const last = x + pw > W / 2 + .01, next = last ? l : lim(x + pw / 2, .45); seam(Math.max(l, next), x); if (last) break; l = next; pan(l, x + pw / 2); }
+      const n = K === 'slate' ? { gap: .004, z: .0262, top: .3, f: .62 } : { gap: .006, z: .0012, top: .4, f: .5 };
+      if (K === 'slate') for (let y = .03; y < Math.min(S, lim(-W / 2, .6)); y += g) k.beam('batten', W, .05, .025, 0, y, .0137, { grain: 'x' });
+      if (ut) for (let r = 0, y = 0; y < S - ul * n.top; r++, y += g) for (let x = -W / 2 - (r % 2) * uw / 2; x < W / 2; x += uw + (K === 'slate' ? n.gap : 0)) { const p = Math.max(x, -W / 2), w = Math.min(x + uw - (K === 'slate' ? 0 : n.gap), W / 2) - p; if (w > .04 && y + ul < lim(x + uw / 2, n.f) + .02) unit(w, ul, p + w / 2, y, n.z, lean); }
     });
-    stub(k, 'white', W - .06, y0 - .02, .36, 0, .22); return { r: 1.35, y: 1.3, up: 1 };
+    stub(k, 'white', W - .06, y0 - .02, .36, 0, .22); return { r: 1.35, y: 1.34, up: 1 };
   },
 
   // A window set in a plastered wall: aluminium sliders behind a painted grille, a wooden lattice (pinjra), a sliding sash,
@@ -551,33 +560,33 @@ const BUILD = {
   // A flat roof on beams between two walls: steel tees with brick tiles between them (tiron), shallow brick arches between steel joists
   // (jack arch) or round timbers with reed matting and mud. The layers above are cut back so each one shows
   beamroof(k, L, mode) {
-    const K = L.kind, tint = (v = .1) => k.tint(v, .04), tee = (len, h = .1, f = .075, tk = .008) => { const s = { p: [], n: [], u: [], i: [] }; for (const [w, hh, y] of [[f, tk, tk / 2], [tk, h - tk, tk + (h - tk) / 2]]) { const b = rbox(len, hh, w, { r: .001, grain: 'x' }), o = s.p.length / 3; for (let i = 0; i < b.p.length; i += 3) { s.p.push(b.p[i], b.p[i + 1] + y, b.p[i + 2]); } s.n.push(...b.n); s.u.push(...b.u); s.i.push(...b.i.map(v => v + o)); } return s; };
-    const ibeam = (len, h = .15, f = .075, tk = .009) => { const s = tee(len, h - tk, f, tk), b = rbox(len, tk, f, { r: .001, grain: 'x' }), o = s.p.length / 3; for (let i = 0; i < b.p.length; i += 3) s.p.push(b.p[i], b.p[i + 1] + h - tk / 2, b.p[i + 2]); s.n.push(...b.n); s.u.push(...b.u); s.i.push(...b.i.map(v => v + o)); return s; };
-    if (mode === 'sample') {
-      if (K === 'reed') { pole(k, 'pole', [[-.18, .05, 0], [.18, .05, .01]], .045); for (let i = 0; i < 26; i++) k.add('reed', tube([[-.0, .0, -.15], [0, .003, .15]], .0045, 6), -.15 + i * .011, .102, .09, { c: tint(.14) }); k.box('mud', .2, .05, .16, .05, .13, -.12, { r: .02, wob: .008, wf: 9 }); return { r: .3, y: .08 }; }
-      if (K === 'tiron') { k.add('iron', tee(.36), 0, 0, .1, { rz: 0, rx: Math.PI, ry: 0 }); const [l, w, h] = L.tile.map(v => v / 1000); k.add('tile', rbox(l, h, w, { r: .004, wob: .0012, chip: .002, wf: 13, len: .04 }), -.05, h / 2, -.06, { ry: .3, c: tint() }); k.add('tile', rbox(l, h, w, { r: .004, wob: .0012, chip: .002, wf: 13, len: .04 }), .1, h / 2, -.12, { ry: -.2, c: tint() }); k.within({ y: .1 }, () => {}); return { r: .3, y: .06 }; }
-      k.add('iron', ibeam(.36), 0, 0, .12, {}); for (let i = 0; i < 3; i++) k.add('tile', rbox(.225, .07, .11, { r: .004, wob: .0012, chip: .002, wf: 13, len: .04 }), -.12 + i * .12, .035, -.08, { ry: .1 * i, c: tint() }); return { r: .3, y: .07 };
+    const K = L.kind, sample = mode === 'sample', tint = (v = .1) => k.tint(v, .04), brick = (slot, w, h, d, x, y, z, o = {}) => k.add(slot, rbox(w, h, d, { r: .004, wob: .0012, chip: .002, wf: 13, len: .04, seed: k.rand() * 9 | 0 }), x, y, z, { c: tint(), ...o }), side = { ry: Math.PI / 2 };
+    const reeds = (x0, x1, y, z0, z1) => { for (let x = x0; x < x1; x += .0095) k.add('reed', tube([[x, y, z0 + k.rand() * .01], [x, y + .002 * Math.sin(x * 40), (z0 + z1) / 2], [x, y, z1 - k.rand() * .01]], .0045, 5, sample), 0, 0, 0, { c: tint(.15) }); };
+    // a brick arch .85 m from joist to joist, seen along z, its feet at y0; part = how much of it is there, from the left
+    const arch = (len, y0, part = 1, fill = 0) => {
+      const a = .365, f = .09, R = (a * a + f * f) / 2 / f, hw = Math.asin(a / R), C = y0 + .012 + f - R, n = 10, m = Math.round(n * part), s1 = hw * (2 * m / n - 1), on = (r, s) => [Math.sin(s) * r, C + Math.cos(s) * r], line = (r, p, q) => Array.from({ length: 21 }, (_, i) => on(r, mix(p, q, i / 20))), yk = on(R + .106, hw)[1], y1 = y0 + .009;
+      k.add('joint', cutout(outline([[-.42, yk], [-.42, y1], [-.387, y1], ...line(R + .004, -hw, s1), ...(part < 1 ? [] : [[.387, y1], [.42, y1], [.42, yk]]), ...line(R + .106, s1, -hw)]), len - .008, .0008), 0, 0, .004, {});
+      for (let i = 0; i < m; i++) { const s = hw * ((2 * i + 1) / n - 1), [X, Y] = on(R + .055, s); for (let z = i % 2 ? -.1165 : 0; z < len - .03; z += .233) { const p = Math.max(z, 0), q = Math.min(z + .225, len); brick('tile', 2 * hw * R / n - .008, .11, q - p, X, Y, (p + q) / 2, { rz: -s }); } }
+      if (fill) k.add('fill', cutout(outline([[-.36, y0 + fill], ...line(R + .109, -Math.asin(.36 / (R + .109)), hw), [.42, yk], [.49, yk], [.49, y0 + fill]]), len - .03, .002), 0, 0, .015, {});
+    };
+    if (sample) {
+      if (K === 'reed') { for (const z of [-.12, .12]) pole(k, 'pole', [[-.21, .046, z], [0, .048, z + .006], [.21, .046, z - .004]], .046); reeds(-.18, .19, .0975, -.19, .20); for (const z of [-.12, .12]) k.add('tie', tube([[-.185, .1025, z], [.19, .1025, z]], .0025, 5), 0, 0, 0); k.box('mud', .20, .055, .30, -.07, .127, -.02, { r: .016, wob: .009, wf: 11, len: .02 }); return { r: .30, y: .07 }; }
+      if (K === 'tiron') { const [l, w, h] = L.tile.map(v => v / 1000); k.within({ z: -.03, ry: -.12 }, () => { k.add('iron', tee(.42, .065, .06, .008), 0, 0, 0); for (const [x, s, d] of [[-.10, -1, l * .8], [.06, -1, l * .8], [-.02, 1, l * .8]]) brick('tile', w, h, d, x, .005 + h / 2, s * (.006 + d / 2), { rx: s * .008 / d }); k.box('mud', .22, .05, .16, -.03, h + .034, -.12, { r: .014, wob: .008, wf: 11, len: .02 }); }); return { r: .27, y: .04, el: 28 }; }
+      k.within({ x: .24, z: -.12 }, () => { k.add('iron', ibeam(.23, .15, .075, .009), -.425, 0, .115, side); arch(.225, 0, .4); k.beam('board', .05, .055, .23, -.10, .0275, .115, { grain: 'z' }); }); return { r: .28, y: .08, el: 14, az: 20 };
     }
-    const W = 1.9, D = 1.7, y0 = 1.25, wt = .23, sx = W / 2 - wt, z0 = -D / 2, z1 = D / 2;              // walls east and west; the roof spans between them along x
-    for (const s of [-1, 1]) k.box('white', wt, y0, D, s * (W / 2 - wt / 2), y0 / 2, 0, { r: .004, wob: .0015, wf: 3 });
-    const step = (z, f) => z < z1 - f;                                                                    // layers stop short towards the south
-    if (K === 'tiron') {
-      const [l, w, h] = L.tile.map(v => v / 1000), sp = l + .012, tt = .1; for (let z = z0 + .05; z < z1; z += sp) k.add('iron', tee(W - .06, tt), 0, y0 + tt, z, { rx: Math.PI });
-      for (let z = z0 + .05 + .006; z + l < z1 + .01; z += sp) for (let x = -sx; x < sx - w / 2; x += w + .006) k.add('tile', rbox(w, h, l - .012, { r: .004, wob: .0012, chip: .002, wf: 13, len: .04 }), x + w / 2, y0 + .008 + h / 2, z + l / 2, { c: tint() });
-      const ym = y0 + .008 + h; k.box('mud', 2 * sx, .075, D - .5, 0, ym + .0375, z0 + (D - .5) / 2, { r: .01, wob: .006, wf: 5 }); const yt = ym + .075;
-      for (let z = z0; z < z1 - .95; z += .152 + .008) for (let x = -sx - (Math.round(z / .16) % 2) * .15; x < sx; x += .305 + .008) { const xa = Math.max(x, -sx), xb = Math.min(x + .305, sx); if (xb - xa < .05) continue; k.add('top', rbox(xb - xa, .038, .152, { r: .004, wob: .0012, chip: .002, wf: 13, len: .04 }), (xa + xb) / 2, yt + .019, z + .076, { c: tint() }); }
+    const W = 1.9, D = K === 'jack' ? 1.94 : 1.7, y0 = 1.25, wt = .23, sx = W / 2 - wt, z0 = -D / 2, z1 = D / 2, wall = (s, h, d, z) => k.box('white', wt, h, d, s * (W / 2 - wt / 2), h / 2, z, { r: .004, wob: .0015, wf: 3, len: .12 });   // walls east and west; the roof spans between them along x
+    wall(-1, y0, D, 0); if (K !== 'tiron') wall(1, y0, D, 0);
+    if (K === 'tiron') {                                                                                    // on the east a steel girder on two short walls, so you can look under
+      const [l, w, h] = L.tile.map(v => v / 1000), sp = l + .012; for (const s of [-1, 1]) wall(1, y0 - .2, .23, s * (D / 2 - .115)); k.add('iron', ibeam(D, .2, .1, .011), W / 2 - wt / 2, y0 - .2, 0, side);
+      for (let z = z0 + .05; z < z1; z += sp) { k.add('iron', tee(W - .06, .065, .06, .008), 0, y0, z); if (z + l < z1 + .01) for (let x = -sx; x < sx - w / 2; x += w + .006) brick('tile', w, h, l - .002, x + w / 2, y0 + .008 + h / 2, z + sp / 2); }
+      const ym = y0 + .008 + h; k.box('mud', 2 * sx, .075, D - .5, 0, ym + .0375, z0 + (D - .5) / 2, { r: .01, wob: .006, wf: 5, len: .1 });
+      for (let z = z0; z < z1 - .95; z += .152 + .008) for (let x = -sx - (Math.round(z / .16) % 2) * .15; x < sx; x += .305 + .008) { const xa = Math.max(x, -sx), xb = Math.min(x + .305, sx); if (xb - xa > .05) brick('top', xb - xa, .038, .152, (xa + xb) / 2, ym + .094, z + .076); }
     }
-    if (K === 'jack') {
-      const sp = .95, ah = .14, bh = .15; const zs = []; for (let z = z0 + .1; z < z1; z += sp) zs.push(z); for (const z of zs) k.add('iron', ibeam(W - .06, bh), 0, y0, z, {});
-      for (let i = 0; i < zs.length - 1 || i < 1; i++) { const za = zs[i], zb = zs[i + 1] ?? z1 + .1, span = zb - za, n = Math.ceil(span / .075);   // bricks on edge along the arch, courses across
-        for (let q = 0; q < n; q++) { const t0 = q / n, t1 = (q + 1) / n, f = t => [za + .04 + (span - .08) * t, y0 + .02 + ah * 4 * t * (1 - t)], [A, B] = [f(t0), f(t1)], ang = Math.atan2(B[1] - A[1], B[0] - A[0]); if ((A[0] + B[0]) / 2 > z1) continue;
-          for (let x = -sx + (q % 2) * .11; x < sx - .05; x += .23) { const xa = Math.max(x, -sx), xb = Math.min(x + .225, sx); k.add('tile', rbox(xb - xa, .11, Math.hypot(B[0] - A[0], B[1] - A[1]) - .008, { r: .003, wob: .001, chip: .002, wf: 13, len: .04 }), (xa + xb) / 2, (A[1] + B[1]) / 2 + .055, (A[0] + B[0]) / 2, { rx: -ang, c: tint() }); } } }
-      k.box('fill', 2 * sx, .10, D - .55, 0, y0 + bh + .03, z0 + (D - .55) / 2, { r: .005, wob: .003, wf: 6 });
-    }
+    if (K === 'jack') { for (const z of [-.85, 0, .85]) k.add('iron', ibeam(W - .06, .15, .075, .009), 0, y0, z); for (const [z, fill] of [[-.425, .24], [.425, 0]]) k.within({ x: -sx, z, ry: Math.PI / 2 }, () => arch(2 * sx, y0, 1, fill)); for (const x of [-.4, .4]) k.add('steel', tube([[x, y0 + .05, -.87], [x, y0 + .05, .87]], .008, 8), 0, 0, 0); }
     if (K === 'reed') {
-      for (let z = z0 + .1; z < z1; z += .34) pole(k, 'pole', [[-W / 2 + .03, y0 + .05, z], [0, y0 + .045 + .01 * k.rand(), z + k.between(-.02, .02)], [W / 2 - .03, y0 + .05, z + k.between(-.03, .03)]], q => k.between(.055, .06) * (1 - .15 * q));
-      const ry = y0 + .105; for (let x = -sx; x < sx; x += .0095) k.add('reed', tube([[0, 0, z0], [0, .003 * Math.sin(x * 40), (z0 + z1) / 2], [0, 0, z1 - .02]], .0045, 5, false), x, ry, 0, { c: tint(.15) });
-      for (let z = z0 + .25; z < z1; z += .34) k.add('tie', tube([[-sx, 0, 0], [sx, 0, 0]], .003, 5), 0, ry + .004, z, {}); k.box('mud', 2 * sx, .09, D - .55, 0, ry + .05, z0 + (D - .55) / 2, { r: .03, wob: .012, wf: 4, len: .05 }); k.box('mud', 2 * sx - .3, .05, D - 1.0, -.15, ry + .12, z0 + (D - 1.0) / 2, { r: .02, wob: .008, wf: 5, len: .05 });
+      for (let z = z0 + .1; z < z1; z += .34) pole(k, 'pole', [[-W / 2 + .03, y0 + .05, z], [0, y0 + .045 + .01 * k.rand(), z + k.between(-.02, .02)], [W / 2 - .03, y0 + .05, z + k.between(-.03, .03)]], q => .058 * (1 - .15 * q));
+      const ry = y0 + .105; reeds(-sx, sx, ry, z0, z1); for (let z = z0 + .1; z < z1; z += .34) k.add('tie', tube([[-sx, ry + .005, z], [sx, ry + .005, z]], .003, 5), 0, 0, 0);
+      k.box('mud', 2 * sx, .09, D - .55, 0, ry + .048, z0 + (D - .55) / 2, { r: .02, wob: .012, wf: 4, len: .05 }); k.box('mud', 2 * sx - .3, .05, D - 1.0, -.15, ry + .116, z0 + (D - 1.0) / 2, { r: .015, wob: .008, wf: 5, len: .05 });
     }
     return { r: 1.3, y: 1.1, x: 0, el: 22 };
   },
@@ -610,27 +619,38 @@ const BUILD = {
     return { r: 1.36, y: .97, x: -W / 2, d: 3.0, z: -.25 };
   },
 
-  // A ceiling seen from below: a suspended grid of gypsum tiles, painted boards between timber beams, or pressed tin on furring strips.
-  // One panel is left out to show what holds it up
+  // A ceiling seen from below: gypsum tiles in a grid hung on wires, painted boards between timber beams, or pressed tin on furring strips.
+  // One tile is out of its place to show what holds the others up
   ceiling(k, L, mode) {
     const K = L.kind, tint = (v = .04) => k.tint(v, .02);
-    const tin = (s, seed) => { const n = DETAIL > .7 ? 60 : 30; return sheet((a, b) => { const x = (a - .5) * s, z = (b - .5) * s, m = Math.max(Math.abs(x), Math.abs(z)) / (s / 2), r = Math.hypot(x, z) / (s / 2); const e = .004 * smooth(.92, .86, m) * smooth(.70, .76, m) + .003 * smooth(.52, .46, m) * smooth(.30, .36, m) + .005 * smooth(.26, .18, r) * (.6 + .4 * Math.cos(Math.atan2(z, x) * 8)); return [x, -e, z]; }, n, n, (a, b) => [a * s, b * s]); };
+    const tin = (slot, s, o) => {                                                                         // a pressed sheet, its good side at z = 0 facing +z. The folds are darker, as old paint is
+      const half = [0, .03, .06, .09, .12, .15, .18, .21, .24, .285, .33, .42, .445, .47, .55, .575, .60, .72, .75, .78, .91, .94, .97, 1], M = [...half.slice(1).reverse().map(v => -v), ...half].filter((v, i) => DETAIL > .7 || i % 2 || Math.abs(v) > .4), n = M.length - 1, step = smooth, e = (x, y) => { const m = Math.max(Math.abs(x), Math.abs(y)) / (s / 2), r = Math.hypot(x, y) / (s / 2), A = Math.atan2(y, x); return .007 * step(.97, .91, m) * step(.72, .78, m) + .005 * step(.60, .55, m) * step(.42, .47, m) + .010 * step(.33, .24, r) * step(.05, .12, r) * (.35 + .65 * Math.abs(Math.cos(A * 4))) + .008 * step(.08, .04, r); };
+      const at = a => M[Math.round(a * n)] * s / 2, f = d => (a, b) => [at(a), at(b), e(at(a), at(b)) + d], uv = (a, b) => [at(a), at(b)], g = sheet(f(0), n, n, uv), q = .0015; g.s = []; for (let i = 0; i < g.p.length; i += 3) { const x = g.p[i], y = g.p[i + 1]; g.s.push(1 - .5 * Math.min(1, Math.hypot(e(x + q, y) - e(x - q, y), e(x, y + q) - e(x, y - q)) / q / .8)); }
+      k.add(slot, g, 0, 0, 0, o); k.add('raw', sheet((a, b) => f(-.0008)(1 - a, b), n, n, uv), 0, 0, 0, {});
+    };
+    const board = (w, h) => { k.beam('timber', w, h, .022, 0, h / 2, -.0115, { grain: 'x' }); k.box('panel', w - .002, h - .002, .0008, 0, h / 2, 0, { r: .0003, flat: 1 }); };   // painted on one side
     if (mode === 'sample') {
-      if (K === 'gypsum') { k.box('panel', .3, .012, .3, -.1, .006, .05, { r: .001, ry: .2 }); k.box('grid', .4, .024, .024, .1, .012, -.14, { r: .0006, grain: 'x' }); k.box('grid', .4, .003, .024, .1, .025, -.14, { r: .0006 }); }
-      else if (K === 'tin') { k.add('panel', tin(.3, 1), 0, .006, 0, { rx: Math.PI, ry: .3 }); k.box('timber', .4, .019, .064, 0, .0095, -.2, { grain: 'x' }); }
-      else { k.box('panel', .34, .02, .22, -.03, .01, .04, { r: .002, ry: .15 }); k.beam('timber', .40, .07, .07, .03, .035, -.16, { grain: 'x' }); }
-      return { r: .3, y: .06 };
+      if (K === 'gypsum') { k.within({ z: -.03, ry: -.12 }, () => { k.add('grid', tee(.42, .032, .024, .0015), 0, 0, 0); for (const [w, d, x, s] of [[.38, .19, 0, -1], [.24, .19, -.07, 1]]) k.box('panel', w, .012, d, x, .0078, s * (d / 2 + .002), { r: .001, rx: s * .0075, c: tint(.015) }); k.add('steel', tube([[.15, .022, .004], [.15, .032, .004], [.15, .036, 0], [.15, .13, 0]], .002, 6), 0, 0, 0); k.add('steel', tube([[.15, .022, .004], [.15, .021, 0], [.15, .024, -.004], [.15, .036, -.002]], .002, 6), 0, 0, 0); }); return { r: .29, y: .06 }; }
+      if (K === 'tin') { lean(k, { x: -.02, z: -.04, ry: -.12, tilt: .45, d: .002, w: .26 }, () => k.within({ y: .152 }, () => tin('panel', .30, {}))); k.within({ x: .17, y: .001, z: .11, rx: -Math.PI / 2, rz: .3 }, () => tin('raw', .13, {})); return { r: .28, y: .10, x: .02 }; }
+      lean(k, { z: -.05, ry: -.12, tilt: .42, d: .023, w: .30 }, () => board(.40, .28)); return { r: .27, y: .12 };
     }
-    const W = 1.9, D = 1.7, a = -W / 2, z0 = -D / 2, Y = 2.25;
-    k.box('white', W, Y + .1, .115, 0, (Y + .1) / 2, z0 - .0575, { r: .004, wob: .0015, wf: 3 }); k.box('white', .115, Y + .1, D, a - .0575, (Y + .1) / 2, 0, { r: .004, wob: .0015, wf: 3 });
-    if (K === 'gypsum') { const p = .6, t = .024; for (let x = a; x <= W / 2 + .01; x += p) k.box('grid', t, .032, D, x, Y + .016, 0, { r: .0008, grain: 'z' }); for (let z = z0; z <= D / 2 + .01; z += p) k.box('grid', W, .032, t, 0, Y + .016, z, { r: .0008, grain: 'x' }); for (const z of [z0, D / 2]) for (let x = a + p / 2; x < W / 2; x += 1.2) k.add('grid', tube([[0, 0, 0], [0, .5, 0]], .0012, 4), x, Y + .03, z + .3, {});
-      for (let x = a; x < W / 2 - .05; x += p) for (let z = z0; z < D / 2 - .05; z += p) { const w = Math.min(p, W / 2 - x) - t, d = Math.min(p, D / 2 - z) - t, gone = x > 0 && x < .5 && z > -.3 && z < .2; if (gone) { k.box('panel', w, .012, d, x + p / 2 + .05, Y + .1, z + p / 2 - .1, { r: .001, rz: .5 }); continue; } k.box('panel', w, .012, d, x + t / 2 + w / 2, Y + .012, z + t / 2 + d / 2, { r: .001, c: tint(.015) }); }
-      k.box('white', W, .3, D, 0, Y + .65, 0, { r: .01 }); }
-    if (K === 'naqqashi') { const sp = .45; for (let x = a + .1; x < W / 2; x += sp) k.beam('timber', .09, .14, D, x, Y - .07, 0, { grain: 'z', r: .006 }); for (let x = a + .1; x < W / 2 - .1; x += sp) { const w = Math.min(sp - .09, W / 2 - x - .045); for (let z = z0; z < D / 2 - .05; z += .5) { const d = Math.min(.48, D / 2 - z); k.box('panel', w, .02, d, x + .045 + w / 2, Y + .01, z + d / 2, { r: .001, flat: 1 }); for (const e of [0, 1]) k.box('line', w, .004, .012, x + .045 + w / 2, Y - .001, z + (e ? d - .02 : .02), { r: .0005 }); } }
-      k.box('white', W, .25, D, 0, Y + .15, 0, { r: .01 }); }
-    if (K === 'tin') { const s = .61; for (let z = z0 + .02; z < D / 2; z += .305) k.beam('timber', W, .019, .064, 0, Y + .0095, z, { grain: 'x' }); k.box('white', W, .2, D, 0, Y + .12, 0, { r: .01 });
-      for (let x = a; x < W / 2 - .05; x += s) for (let z = z0; z < D / 2 - .05; z += s) { if (x > 0 && x < .6 && z > -.2 && z < .4) { k.add('raw', tin(s, 2), x + s / 2 + .1, Y - .25, z + s / 2, { rx: Math.PI + .9, c: [1, 1, 1] }); continue; } k.add('panel', tin(s, 1), x + s / 2, Y - .0005, z + s / 2, { c: tint(.01) }); } }
-    return { r: 1.15, y: 1.85, x: -.1, z: -.1, el: -32, lamp: [0, 1.2, .5] };
+    const W = 1.9, D = 1.7, a = -W / 2, z0 = -D / 2, z1 = D / 2, Y = 2.6, top = K === 'gypsum' ? .36 : .02, wall = (w, d, x, z) => k.box('white', w, Y + top, d, x, (Y + top) / 2, z, { r: .004, wob: .0015, wf: 3, len: .12 });
+    wall(W + .115, .115, -.0575, z0 - .0575); wall(.115, D, a - .0575, 0); k.box('concrete', W + .115, .12, D + .115, -.0575, Y + top + .06, -.0575, { r: .004, len: .15 });
+    if (K === 'gypsum') {
+      const p = .6; for (let x = a + .35; x < W / 2; x += p) k.add('grid', tee(D, .032, .024, .0015), x, Y, 0, { ry: Math.PI / 2 }); for (let z = z0 + p; z < z1; z += p) k.add('grid', tee(W, .032, .024, .0018), 0, Y, z); for (const z of [z0 + p, z0 + 2 * p]) for (let x = a + .35; x < W / 2; x += p) k.add('steel', tube([[x, Y + .03, z], [x, Y + top, z]], .0016, 6), 0, 0, 0);
+      k.box('grid', W, .024, .002, 0, Y + .012, z0 + .001, { r: .0004 }); k.box('grid', .002, .024, D, a + .001, Y + .012, 0, { r: .0004 });
+      const X = [a, a + .35, a + .95, a + 1.55, W / 2], Z = [z0, z0 + p, z0 + 2 * p, z1]; for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) { const w = X[i + 1] - X[i] - .005, d = Z[j + 1] - Z[j] - .005; if (i === 2 && j === 1) k.box('panel', w, .012, d, X[i] + w / 2 + .24, Y + .042, Z[j] + d / 2 - .12, { r: .001, len: .1, ry: .35, c: tint(.015) }); else k.box('panel', w, .012, d, (X[i] + X[i + 1]) / 2, Y + .0078, (Z[j] + Z[j + 1]) / 2, { r: .001, len: .1, c: tint(.015) }); }
+    }
+    if (K === 'naqqashi') {
+      const p = .36; k.beam('timber', W, .0195, D, 0, Y + .0102, 0, { grain: 'x', r: .001 }); for (let x = a + .045; x < W / 2; x += p + .09) {   // one drawing fills the width between two beams
+        k.beam('timber', .09, .14, D, x, Y - .07, 0, { grain: 'z', r: .006 }); if (x + .045 + p > W / 2) break; const c = x + .045 + p / 2; k.add('panel', sheet((u, v) => [(u - .5) * p, 0, v * D], 9, 30, (u, v) => [u * p, v * D]), c, Y, z0, { flat: 1 });
+        for (let z = z0 + p; z < z1; z += p) k.box('line', p, .010, .020, c, Y - .005, z, { r: .003, grain: 'x' }); for (const s of [-1, 1]) k.box('line', .010, .010, D, c + s * (p / 2 - .005), Y - .005, 0, { r: .003, grain: 'z' }); }
+    }
+    if (K === 'tin') {
+      const s = .61; for (let z = z0 + .03; z < z1; z += .305) k.beam('timber', W, .019, .064, 0, Y + .0105, z, { grain: 'x' });
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const x = a + i * s, z = z0 + j * s; if (z + s > z1 + .14) continue; const loose = i === 2 && j === 1; k.within({ x: x + (loose ? s : s / 2), y: Y - .0005, z: z + s / 2, rx: Math.PI / 2 }, () => loose ? k.within({ ry: .5 }, () => k.within({ x: -s / 2 }, () => tin('raw', s - .002, {}))) : tin('panel', s - .002, { c: tint(.01) })); }
+    }
+    return { r: 1.08, y: Y - .14, x: -.08, z: -.05, el: -38, lamp: [0, 1.2, .5], exp: 1.7 };
   },
 
   // A slice through the bottom of a house: concrete bed, stepped brick, damp course, wall. With salt: the back half has no damp course

@@ -137,7 +137,7 @@ const SURF = {
     float d=chip(p,120.,k_gravel,11,q), e=chip(p,260.,k_gravel,15,z); float i=smoothstep(0.,.0012,d), j=smoothstep(0.,.0008,e)*(1.-i); a=mix(a,mix(c3,c2,q.x)*(.7+.5*q.y),i*.85); h+=i*.004*(.5+q.z); a=mix(a,mix(c3,c2,z.x)*(.7+.5*z.y),j*.8); h+=j*.0018; r=.96; k=.8;` },
   // sheet metal. k is bare metal: 1 shiny, 0 covered by paint, rust or patina. spangle = zinc flowers, rust = share of the surface that is rusty, paint = c0 is a coat of paint
   metal: { tile: 1, c: ['#c3c7c8', '#9aa3a5', '#8a4f2f'], k: { spangle: 0, rust: 0, paint: 0, dull: .4, dent: .3 }, metal: true, gl: `
-    float A=F(p,vec2(2),4,1), B=F(p,vec2(12),4,3), br=N(p,vec2(8,300),4); V v=cel(p,vec2(60),5); a=c0*(1.+.10*k_spangle*(v.r.x-.5)*2.+.04*A); r=.24+.22*k_dull+.10*k_spangle*(v.r.y-.5)+.05*br*k_dull; k=1.; h=A*.0012*k_dent+B*.0002*k_dent;
+    float A=F(p,vec2(2),4,1), B=F(p,vec2(12),4,3), br=N(p,vec2(8,300),4); V v=cel(p,vec2(60),5); a=c0*(1.+.10*k_spangle*(v.r.x-.5)*2.+.04*A); r=.24+.22*k_dull+.10*k_spangle*(v.r.y-.5)+.05*br*k_dull; k=1.-.55*k_dull; h=A*.0012*k_dent+B*.0002*k_dent;
     a=mix(a,mix(c0,c1,.4)*(1.+.12*B),k_dull*.5); if(k_paint>0.){ a=mix(a,c0*(1.+.05*A+.03*B),k_paint); k=mix(k,0.,k_paint); r=mix(r,.42,k_paint); }
     float ru=smoothstep(-.05,.05,F(p,vec2(5),6,11)-.115*log((1.-k_rust)/max(k_rust,.001)))*step(.001,k_rust); a=mix(a,c2*(.65+.55*(.5+N(p,vec2(150),13))),ru); k=mix(k,0.,ru); r=mix(r,.93,ru); h+=ru*(.0003+.0003*N(p,vec2(180),14));` },
   // one even colour with a little life in it. c1 and c2 are a darker and a lighter tone (left out: all the same)

@@ -353,7 +353,7 @@ const MATERIALS = [
     joins: [['White-painted tiles below, black steel, high ventilators', 'a'], ['A concrete band on top of the walls to hold girders and walls together', 'e', 'ems']],
     avoid: [['Carrying another storey', 'a'], ['Girders that rest loose on the wall', 'm', 'ems']],
     check: true,
-    look: { build: 'beamroof', kind: 'tiron', tile: [305, 152, 38], surf: { tile: { s: 'brick', c: ['#b8694a', '#8f4a32', '#cf8a68'], k: { fold: .05, pit: .3 } }, iron: { s: 'metal', c: ['#4a4642'], k: { rust: .35, dull: .9, paint: .5 } }, mud: { s: 'mud' }, top: { s: 'brick', c: ['#a96247', '#81452f', '#c38465'], k: { fold: .05, pit: .4 } } } },
+    look: { build: 'beamroof', kind: 'tiron', tile: [305, 152, 38], surf: { tile: { s: 'brick', c: ['#b8694a', '#8f4a32', '#cf8a68'], k: { fold: .05, pit: .3 } }, iron: { s: 'metal', c: ['#4a4642'], k: { rust: .12, dull: .9, paint: .5 } }, mud: { s: 'mud' }, top: { s: 'brick', c: ['#a96247', '#81452f', '#c38465'], k: { fold: .05, pit: .4 } } } },
   },
   {
     id: 'mud-tile-topping', name: 'Mud and brick-tile roof topping', local: [['', 'earth and tile roofing', 'Punjab rate book', 'mrsw']],
@@ -554,7 +554,7 @@ const MATERIALS = [
     get: ['yes', 'Yes.', 'm', 'mrs'],
     joins: [['Foam or rock wool laid above it', 'e', 'roofs'], ['Ventilators that let hot air out of the gap', 'a']],
     avoid: [['Bathrooms without a fan', 'a'], ['Hiding a leaking roof', 'a']],
-    look: { build: 'ceiling', kind: 'gypsum', surf: { panel: { s: 'plaster', c: ['#efeeea', '#e2e0da', '#f7f6f3'], k: { trowel: 0, sand: .15 } }, grid: { s: 'metal', c: ['#dfe0df'], k: { paint: 1, dull: .4 } } } },
+    look: { build: 'ceiling', kind: 'gypsum', surf: { panel: { s: 'plaster', c: ['#efeeea', '#e2e0da', '#f7f6f3'], k: { trowel: 0, crack: 0, sand: .15 } }, grid: { s: 'metal', c: ['#dfe0df'], k: { paint: 1, dull: .4 } } } },
   },
   {
     id: 'gutka-facing', name: 'Gutka brick facing', local: [['', 'gutka', 'Punjab rate book', 'mrsw']],
@@ -605,7 +605,7 @@ const MATERIALS = [
     joins: [['Deodar rafters, stone or dhajji walls, a boarded ceiling', 'm', 'murree'], ['Rock wool or foam between ceiling and sheet', 'a']],
     avoid: [['Bedrooms directly below it in the plains', 'a'], ['Loose fixing: storms peel it off', 'a']],
     check: true,
-    look: { build: 'pitched', kind: 'corrugated', pitch: 32, wave: 76, depth: 18, surf: { unit: { s: 'metal', c: ['#3f6b52'], k: { paint: 1, rust: .28, dull: .75 } }, raw: { s: 'metal', c: ['#b6bbbd'], k: { spangle: 1, dull: .35 } } } },
+    look: { build: 'pitched', kind: 'corrugated', pitch: 32, wave: 76, depth: 18, surf: { unit: { s: 'metal', c: ['#3f6b52'], k: { paint: 1, rust: .10, dull: .75 } }, raw: { s: 'metal', c: ['#b6bbbd'], k: { spangle: 1, dull: .35 } } } },
   },
   {
     id: 'dhajji', name: 'Dhajji wall (timber frame with stone)', local: [['', 'dhajji dewari', 'Urdu and Kashmiri', 'dhajji']],
@@ -657,7 +657,7 @@ const MATERIALS = [
     joins: [['Steel tie rods between the beams, concrete band on the walls', 'a'], ['Whitewash below, terrazzo floors, long windows', 'a']],
     avoid: [['Use without tie rods in Rawalpindi’s earthquake zone (2B)', 'e', 'zones'], ['Hanging heavy fans from the brick', 'a']],
     check: true,
-    look: { build: 'beamroof', kind: 'jack', surf: { tile: { s: 'brick', c: ['#b06247', '#87432d', '#c98464'], k: { fold: .1, pit: .4 } }, joint: { s: 'mortar', c: ['#cfc4ae', '#b1a58e', '#ddd4c2'] }, iron: { s: 'metal', c: ['#3f3b38'], k: { rust: .3, dull: .9, paint: .5 } }, fill: { s: 'concrete', c: ['#a5957e', '#857662', '#bcae98'], k: { grit: 1, hole: .6 } } } },
+    look: { build: 'beamroof', kind: 'jack', surf: { tile: { s: 'brick', c: ['#b06247', '#87432d', '#c98464'], k: { fold: .1, pit: .4 } }, joint: { s: 'mortar', c: ['#cfc4ae', '#b1a58e', '#ddd4c2'] }, iron: { s: 'metal', c: ['#3f3b38'], k: { rust: .12, dull: .9, paint: .5 } }, fill: { s: 'concrete', c: ['#a5957e', '#857662', '#bcae98'], k: { grit: 1, hole: .6 } } } },
   },
   {
     id: 'aluminium-window', name: 'Aluminium window with steel grille', local: [['کھڑکی', 'khirki (window)', 'Urdu', 'wiktkhirki']],
@@ -1319,7 +1319,7 @@ const MATERIALS = [
     get: ['order', 'Imported only. Clay khaprail does the same job better here.', 'a'],
     joins: [['A boarded, aired attic', 'a'], ['Simple steep roofs in the hills', 'a']],
     avoid: [['Flat roofs', 'a'], ['Hot plains: it softens and ages fast', 'e', 'asphaltwiki']],
-    look: { build: 'pitched', kind: 'asphalt', pitch: 26, unit: [305, 320, 4], gauge: 143, surf: { unit: { s: 'stone', c: ['#4c4a48', '#33322f', '#6b6763', '#57483c'], k: { crystal: 1, rough: 1, bed: 0 } }, deck: { s: 'wood', c: ['#c9a46b', '#a37f49', '#ddbf8c'], k: { ring: .5, wave: .8 } }, felt: { s: 'plain', c: ['#242321'], k: { rough: .9, grain: .6 } } } },
+    look: { build: 'pitched', kind: 'asphalt', pitch: 26, unit: [305, 320, 4], gauge: 143, surf: { unit: { s: 'stone', tile: .3, c: ['#4c4a48', '#33322f', '#6b6763', '#57483c'], k: { crystal: 1, rough: 1, bed: 0 } }, deck: { s: 'wood', c: ['#c9a46b', '#a37f49', '#ddbf8c'], k: { ring: .5, wave: .8 } }, felt: { s: 'plain', c: ['#242321'], k: { rough: .9, grain: .6 } } } },
   },
   {
     id: 'standing-seam', name: 'Standing-seam metal roof', local: [],
@@ -1596,7 +1596,7 @@ const MATERIALS = [
     get: ['order', 'Imported, or pressed locally in aluminium. Moulded gypsum tiles give a similar look for Rs 145 to 183 per square foot.', 'e', 'mrsw'],
     joins: [['A high ceiling, white or cream paint, a dark wooden floor', 'a'], ['One room only, or a verandah', 'a']],
     avoid: [['Bare steel in a steamy kitchen', 'e', 'nps49'], ['Low rooms: the pattern presses down', 'a']],
-    look: { build: 'ceiling', kind: 'tin', surf: { panel: { s: 'metal', c: ['#e7e1d1'], k: { paint: 1, dull: .55 } }, raw: { s: 'metal', c: ['#a9adad'], k: { dull: .3, spangle: .2 } }, timber: { s: 'wood', c: ['#d8b985', '#b38f5b', '#e6cfa3'], k: { knot: .8 } } } },
+    look: { build: 'ceiling', kind: 'tin', surf: { panel: { s: 'metal', c: ['#e7e1d1'], k: { paint: 1, dull: .55 } }, raw: { s: 'metal', c: ['#a9adad'], k: { dull: .7, spangle: .2 } }, timber: { s: 'wood', c: ['#d8b985', '#b38f5b', '#e6cfa3'], k: { knot: .8 } } } },
   },
   {
     id: 'bluestone', name: 'Bluestone paving', local: [],
@@ -1699,7 +1699,7 @@ const MATERIALS = [
     get: ['order', 'Pakistani slate exists for floors and cladding; roofing slate and slaters are rare. Price: not found.', 'a'],
     joins: [['Steep timber roofs, stone or dhajji walls in the hills', 'a'], ['Copper or stainless nails, or Spanish hooks', 'm', 'slatewiki']],
     avoid: [['Low slopes', 'm', 'nps29'], ['Walking on it', 'a']],
-    look: { build: 'pitched', kind: 'slate', pitch: 38, unit: [220, 320, 5], gauge: 105, surf: { unit: { s: 'stone', c: ['#454c54', '#323840', '#626a72', '#5c4b3f'], k: { cleave: 1, bed: 0, rough: .35, iron: .12, gloss: .25 } }, deck: { s: 'wood', c: ['#c9a46b', '#a37f49', '#ddbf8c'], k: { saw: .7, knot: .8 } }, batten: { s: 'wood', c: ['#b98f58', '#8f6a38', '#cfa974'], k: { saw: .7, knot: .7 } }, felt: { s: 'plain', c: ['#5a4a3c'], k: { rough: .9 } } } },
+    look: { build: 'pitched', kind: 'slate', pitch: 38, unit: [220, 320, 4], gauge: 105, surf: { unit: { s: 'stone', c: ['#454c54', '#323840', '#626a72', '#5c4b3f'], k: { cleave: 1, bed: 0, rough: .35, iron: .12, gloss: .25 } }, deck: { s: 'wood', c: ['#c9a46b', '#a37f49', '#ddbf8c'], k: { saw: .7, knot: .8 } }, batten: { s: 'wood', c: ['#b98f58', '#8f6a38', '#cfa974'], k: { saw: .7, knot: .7 } }, felt: { s: 'plain', c: ['#5a4a3c'], k: { rough: .9 } } } },
   },
   {
     id: 'reed-thatch', name: 'Water-reed thatch', local: [],
