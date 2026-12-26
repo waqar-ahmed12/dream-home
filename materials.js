@@ -863,7 +863,7 @@ const MATERIALS = [
     get: ['yes', 'Yes, with thatchers from the villages.', 'a'],
     joins: [['A courtyard, a tree, a charpai and a clay stove at a safe distance', 'a'], ['Posts of kikar on stone or brick feet', 'a']],
     avoid: [['A fixed place on the main house: fire', 'a'], ['Winter as the only shelter', 'a']],
-    look: { build: 'chhappar', surf: { straw: { s: 'plain', c: ['#c2a062', '#9a7c45', '#dbc08a'], k: { rough: .8, soak: .4, grain: 1 } }, pole: { s: 'wood', c: ['#7a5c40', '#553d28', '#987656'], k: { ring: .6, knot: 1, wave: .6, grey: .5 } }, tie: { s: 'plain', c: ['#8a6d45'], k: { rough: .9 } }, floor: { s: 'mud', k: { straw: .4, hand: .8 } } } },
+    look: { build: 'chhappar', surf: { straw: { s: 'straw', c: ['#c2a062', '#9a7c45', '#dbc08a'] }, pole: { s: 'wood', c: ['#7a5c40', '#553d28', '#987656'], k: { ring: .6, knot: 1, wave: .6, grey: .5 } }, tie: { s: 'plain', c: ['#8a6d45'], k: { rough: .9 } }, floor: { s: 'mud', k: { straw: .4, hand: .8 } } } },
   },
   {
     id: 'chik-blind', name: 'Reed blind (chik)', local: [['چق', 'chiq', 'Urdu', 'rekhta:chiq'], ['سرکی', 'sirki', 'Urdu', 'rekhta:sirkii']],
@@ -1646,7 +1646,7 @@ const MATERIALS = [
     get: ['substitute', 'Deodar at Rs 10,200 or bamboo at about Rs 795 a pole. Most people here choose brick for security.', 'm', 'mrs'],
     joins: [['Steel posts on concrete feet, a brick base', 'a'], ['Climbing plants', 'a']],
     avoid: [['Posts straight in the soil', 'a'], ['A street front where you need security', 'a']],
-    look: { build: 'fence', surf: { unit: { s: 'wood', c: ['#a5754f', '#7b5233', '#bf9069', '#94908a'], k: { ring: 2, grey: .45, knot: .4, saw: .5 } }, post: { s: 'wood', c: ['#99693f', '#6f4a2a', '#b3855c', '#94908a'], k: { grey: .4, knot: .6, saw: .5 } }, bolt: { s: 'metal', c: ['#8f9496'], k: { dull: .6, rust: .2 } } } },
+    look: { build: 'fence', surf: { unit: { s: 'wood', c: ['#a5754f', '#7b5233', '#bf9069', '#94908a'], k: { ring: 2, grey: .45, knot: .4, saw: .2 } }, old: { s: 'wood', c: ['#a5754f', '#7b5233', '#bf9069', '#a09c95'], k: { ring: 2, grey: .95, knot: .4 } }, post: { s: 'wood', c: ['#99693f', '#6f4a2a', '#b3855c', '#94908a'], k: { grey: .4, knot: .6, saw: .2 } }, bolt: { s: 'metal', c: ['#8f9496'], k: { dull: .6, rust: .2 } } } },
   },
 
   /* ---------------- Europe ---------------- */
@@ -1724,7 +1724,7 @@ const MATERIALS = [
     get: ['substitute', 'Local sarkanda reed and village thatchers can make a lighter chhappar.', 'e', 'mrsw'],
     joins: [['A garden pavilion with open sides', 'a'], ['Brick, clay plaster, dark timber', 'a']],
     avoid: [['A main house in a crowded Rawalpindi street: fire', 'a'], ['Slopes below 45°', 'a']],
-    look: { build: 'thatch', surf: { straw: { s: 'plain', c: ['#a98a58', '#7f653c', '#c5a878'], k: { rough: .85, soak: .35, grain: 1 } }, cut: { s: 'plain', c: ['#b39a68', '#846c42', '#cdb687'], k: { rough: .9, soak: .3, grain: 1 } }, ridge: { s: 'plain', c: ['#b7985f', '#8d7142', '#d0b47e'], k: { rough: .85, soak: .35, grain: 1 } }, rod: { s: 'wood', c: ['#8a6a4b', '#604630', '#a98763'], k: { knot: .8, grey: .2 } }, batten: { s: 'wood', c: ['#9a7550', '#6d4e31', '#b4906a'], k: { saw: .7, knot: .7 } } } },
+    look: { build: 'thatch', surf: { straw: { s: 'straw', c: ['#a98a58', '#7f653c', '#c5a878'] }, cut: { s: 'straw', c: ['#b39a68', '#846c42', '#cdb687'], k: { ends: 1 } }, ridge: { s: 'straw', c: ['#b7985f', '#8d7142', '#d0b47e'] }, rod: { s: 'wood', c: ['#8a6a4b', '#604630', '#a98763'], k: { knot: .8, grey: .2 } }, batten: { s: 'wood', c: ['#9a7550', '#6d4e31', '#b4906a'], k: { saw: .7, knot: .7 } } } },
   },
   {
     id: 'turf-roof', name: 'Turf roof', local: [],
