@@ -687,7 +687,7 @@ const BUILD = {
     // plaster outside, from the damp course up; it has fallen off where the salt climbs
     const xf = cx + l / 2, yt = y0 + all.length * H + T, skin = (z0, z1, lo) => k.add('coat0', sheet((a, b) => { const z = mix(z0, z1, a), y1 = yt - .10 - .5 * smooth(-.22, -.02, z) + .03 * fbm3(z * 9, 2, 1), yb = Math.min(y1, lo(z)), e = Math.min(a, 1 - a) * (z0 - z1), t = Math.min(1, Math.min(b, 1 - b) / .03, z0 > -.1 ? 1 : e / .004); return [xf + .014 * t + .002 * fbm3(z * 3, b * 4, 2) - .001, mix(yb, y1, b), z]; }, DETAIL > .7 ? 90 : 40, DETAIL > .7 ? 40 : 16, (a, b) => [a * (z0 - z1), b * .8]), 0, 0, 0, {});
     skin(-.03, -D + .01, z => L.salt && -z > half - .05 ? mix(yd + .04, 1.80 + .04 * fbm3(z * 11, 5, 5), smooth(half - .05, half + .06, -z)) : yd + T + .006);
-    return { r: 1.32, y: .97, x: -.03, z: -.45, az: 34, el: 13, d: 2.7 };
+    return { r: 1.32, y: .97, x: -.03, z: -.45, az: 34, el: 13, d: 2.7, lamp: [1.0, 2.15, .9] };
   },
 
   // A ground floor slab cut open at its edge: soil, gravel, stiff foam, plastic film, the slab with its steel mesh, and a brick wall on top.
@@ -709,7 +709,7 @@ const BUILD = {
     for (let z = zE - .10; z > zN; z -= .2) rod([.1 - len, .045, z], [-.03 - .45 * back(z), .045, z]); for (let x = -.1; x > -1; x -= .2) { let z = zE - .1; while (z > zN + .04 && .45 * back(z) < -x - .03) z -= .02; rod([x, .055, zE - .06], [x, .055, z]); }
     k.within({ x: -.62, y: t, z: zE }, () => brickwork(k, { L: .229, W: .114, H: .076, j: .010, bond: 'english', len: 1.25, ret: 0, h: .60, end: .30, slot: 'brick', unit: { r: .004, wob: .002, chip: .003, wf: 13, len: .1 } }));
     k.box('coat0', len - .55, t - top + .08, .012, -.55 - (len - .55) / 2, (t - .02 + top - .10) / 2, zE + f + .006, { r: .003, wob: .001, wf: 6, len: .1 });   // render on the foam, below the bricks: a strip stays open so termites can be seen
-    return { r: 1.22, y: .10, x: -.80, z: .1, az: 52, el: 20, sunk: .62 };
+    return { r: 1.22, y: .10, x: -.80, z: .1, az: 52, el: 20, sunk: .62, lamp: [.45, 1.5, 1.3] };
   },
 
   // A timber frame filled between its members: braced Kashmiri dhajji with stones in mud, or a European oak frame with wattle and clay,

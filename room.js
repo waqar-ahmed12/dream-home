@@ -45,8 +45,8 @@ function Room(canvas, look) {                                      // look(id) -
   const skyMat = tone => new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: skyU, vertexShader: 'varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position.z=gl_Position.w*.99999; }', fragmentShader: `${SKY}\nvoid main(){ gl_FragColor=vec4(sky(normalize(vD)),1.);\n${tone ? '#include <tonemapping_fragment>\n#include <colorspace_fragment>' : ''}\n}` });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(10, 48, 32), skyMat(true)); dome.frustumCulled = false; dome.renderOrder = -10; scene.add(dome);
   const envScene = new THREE.Scene(); envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 64, 48), skyMat(false)));
-  const sun = new THREE.DirectionalLight(); sun.castShadow = true; sun.shadow.bias = -.0004; sun.shadow.normalBias = .004; sun.shadow.radius = 1.6; scene.add(sun, sun.target);
-  const bulb = new THREE.SpotLight('#ffcb96', 0, 14, 1.15, .75, 1.6); bulb.castShadow = true; bulb.shadow.bias = -.0006; bulb.shadow.normalBias = .006; bulb.shadow.radius = 3; bulb.shadow.camera.near = .1; scene.add(bulb, bulb.target);
+  const sun = new THREE.DirectionalLight(); sun.castShadow = true; sun.shadow.bias = -.00005; sun.shadow.normalBias = .001; sun.shadow.radius = 1.6; scene.add(sun, sun.target);
+  const bulb = new THREE.SpotLight('#ffcb96', 0, 14, 1.15, .75, 1.6); bulb.castShadow = true; bulb.shadow.bias = -.0001; bulb.shadow.normalBias = .0006; bulb.shadow.radius = 3; bulb.shadow.camera.near = .1; scene.add(bulb, bulb.target);
   const fill = new THREE.PointLight('#ffcb96', 0, 10, 1.8); scene.add(fill);
   const lampM = new THREE.Group(); { const metal = new THREE.MeshStandardMaterial({ color: '#23313a', roughness: .35, metalness: .3, side: THREE.DoubleSide }), glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(9, 5.2, 2.2) }), shade = new THREE.Mesh(new THREE.LatheGeometry([[.018, .10], [.03, .085], [.045, .06], [.10, .03], [.145, 0], [.147, -.004]].map(q => new THREE.Vector2(...q)), 40), metal), b = new THREE.Mesh(new THREE.SphereGeometry(.028, 20, 14), glow), c = new THREE.Mesh(new THREE.CylinderGeometry(.0028, .0028, 6, 6), metal); c.position.y = 3.09; lampM.add(shade, b, c); lampM.traverse(o => o.castShadow = false); } scene.add(lampM);
 
@@ -66,7 +66,7 @@ function Room(canvas, look) {                                      // look(id) -
   /* pieces: built once, kept while there is room */
   self.piece = (id, mode) => {
     const key = id + '/' + mode; let P = pieces.get(key); if (P) { pieces.delete(key); pieces.set(key, P); return P; }
-    const t0 = performance.now(), D = look(id), L = D.look, k = Kit(7 + [...id].reduce((s, c) => s * 31 + c.charCodeAt(0) | 0, 0)), px = self.low ? 512 : 1024, main = Object.keys(L.surf || {})[0], info = BUILD[L.build](k, L, mode) || {}, group = new THREE.Group(), used = []; stage(k, mode, info);
+    const t0 = performance.now(), D = look(id), L = D.look, k = Kit(7 + [...id].reduce((s, c) => s * 31 + c.charCodeAt(0) | 0, 0)), px = self.low ? 512 : 1024, main = Object.keys(L.surf || {})[0], info = BUILD[L.build](k, L, mode) || {}, group = new THREE.Group(), used = []; let front = 0; for (const g of Object.values(k.slots)) for (let i = 2; i < g.p.length; i += 3) if (g.p[i] > front) front = g.p[i]; stage(k, mode, info);
     for (const [slot, g] of Object.entries(k.slots)) {
       const spec = surfOf(L, slot); if (!spec) throw Error(id + ': no surface for ' + slot);
       const S = baker.get(spec, slot === 'ground' ? 1024 : px * (spec.px || (slot === main ? 2 : 1))), geo = new THREE.BufferGeometry(), n = g.p.length / 3; used.push(S);
@@ -74,7 +74,7 @@ function Room(canvas, look) {                                      // look(id) -
       const m = new THREE.Mesh(geo, S.material); m.name = slot; m.castShadow = slot !== 'ground' && !S.material.transparent; m.receiveShadow = true; group.add(m);
     }
     (k.extra || []).forEach(o => { o.traverse?.(q => { q.userData.extra = true; }); group.add(o); });
-    P = { key, id, mode, group, info: { r: 1, y: .5, x: 0, z: 0, ...info }, used, tris: group.children.reduce((s, m) => s + (m.geometry?.index?.count || 0) / 3, 0) }; shadeOf(group, self.low ? 40 : 128);
+    P = { key, id, mode, group, info: { r: 1, y: .5, x: 0, z: 0, front, ...info }, used, tris: group.children.reduce((s, m) => s + (m.geometry?.index?.count || 0) / 3, 0) }; shadeOf(group, self.low ? 40 : 128);
     P.ms = Math.round(performance.now() - t0); pieces.set(key, P); const max = self.low ? 5 : 9; for (const [q, old] of pieces) { if (pieces.size <= max) break; if (self.items.some(i => i.key === q) || q === key) continue; drop(old); }
     return P;
   };
@@ -118,8 +118,9 @@ function Room(canvas, look) {                                      // look(id) -
   function look1(P, asp) {
     const v = self.view, i = P.info, r = Math.max(...self.items.map(q => q.info.r)), a = v.az * Math.PI / 180, e = v.el * Math.PI / 180, need = r / Math.sin(16 * Math.PI / 180) / Math.min(1, asp * 1.02) * 1.0, d = need / v.zoom; cam.fov = 32; cam.aspect = asp; aim.set((i.x || 0), i.y, i.z || 0);
     const right = [Math.cos(a), 0, -Math.sin(a)]; aim.x += right[0] * v.px * r + 0; aim.z += right[2] * v.px * r; aim.y += v.py * r; const low = P.mode === 'sample' ? -.8 : -.05; cam.position.set(aim.x + Math.sin(a) * Math.cos(e) * d, Math.max(low, aim.y + Math.sin(e) * d), aim.z + Math.cos(a) * Math.cos(e) * d); cam.near = d * .03; cam.far = 300; cam.lookAt(aim); cam.updateProjectionMatrix();
-    const L = LIGHT[self.light], dir = skyU.uSun.value, R = i.r * 1.55; sun.position.copy(aim).addScaledVector(dir, 12); sun.target.position.copy(aim); const c = sun.shadow.camera; c.left = c.bottom = -R; c.right = c.top = R; c.near = 1; c.far = 26; c.updateProjectionMatrix(); const ms = self.low ? 1024 : 4096; if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); bulb.shadow.mapSize.set(ms / 2, ms / 2); sun.shadow.map?.dispose(); bulb.shadow.map?.dispose(); sun.shadow.map = bulb.shadow.map = null; }
-    if (L.lamp) { const s = P.mode === 'sample', at = i.lamp || (s ? [-.24, .62, .30] : i.up ? [(i.x || 0) - .45, 2.35, .95] : [(i.x || 0) - .10, 1.95, .85]); bulb.position.set(...at); bulb.position.y -= .01; lampM.position.set(...at); lampM.scale.setScalar(s ? .62 : 1); bulb.target.position.set((i.x || 0) * .9, at[1] - 1, at[2] - (s ? .25 : .55)); bulb.intensity = s ? 5.2 : 26; fill.position.set(at[0], at[1] - .05, at[2]); fill.intensity = s ? .5 : 2.6; }
+    const L = LIGHT[self.light], dir = skyU.uSun.value, R = i.r * 1.55; sun.position.copy(aim).addScaledVector(dir, 12); sun.target.position.copy(aim); const c = sun.shadow.camera; c.left = c.bottom = -R; c.right = c.top = R; c.near = 1; c.far = 26; c.updateProjectionMatrix(); const ms = self.low ? 1024 : 4096; if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); bulb.shadow.mapSize.set(ms, ms); sun.shadow.map?.dispose(); bulb.shadow.map?.dispose(); sun.shadow.map = bulb.shadow.map = null; }
+    // the lamp hangs in front of the piece, or its light would only graze the front
+    if (L.lamp) { const s = P.mode === 'sample', at = i.lamp || (s ? [-.24, .62, .30] : i.up ? [i.x - .45, 2.35, i.front + .35] : [i.x - .10, 1.95, Math.max(.85, i.front + .35)]); bulb.position.set(...at); bulb.position.y -= .01; lampM.position.set(...at); lampM.scale.setScalar(s ? .62 : 1); bulb.target.position.set((i.x || 0) * .9, at[1] - 1, at[2] - (s ? .25 : .55)); bulb.intensity = s ? 5.2 : 26; fill.position.set(at[0], at[1] - .05, at[2]); fill.intensity = s ? .5 : 2.6; }
     rain.material.uniforms.uC.value.set(aim.x, P.mode === 'sample' ? .15 : 1.0, aim.z + .4); rain.material.uniforms.uS.value = P.mode === 'sample' ? .42 : 1;
   }
   self.draw = () => {
