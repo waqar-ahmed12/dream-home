@@ -1852,7 +1852,7 @@ const MATERIALS = [
     joins: [['A concrete frame, thin glue mortar, plaster with glass mesh', 'e', 'cypeaac'], ['West and south walls', 'a']],
     avoid: [['Heavy shelves without special anchors', 'a'], ['Hard cement plaster without mesh: it cracks', 'a']],
     check: true,
-    look: { build: 'brickwall', unit: [625, 200, 250], joint: 2, bond: 'stretcher', rake: 0, v: .02, hue: .006, worn: { r: .0022, wob: .0003, chip: .002, wf: 14 }, coats: [{ t: 8, R: 20, wave: .6, hi: .97, lo: .04, at: .32, soft: .75 }], surf: { unit: { s: 'concrete', c: ['#dcdad3', '#cbc8c0', '#e9e7e1'], k: { hole: 2, grit: 0, stain: .05, foam: 1 } }, joint: { s: 'mortar', c: ['#c9c6bd', '#b5b2a9', '#d8d5cd'], k: { grain: .2 } }, coat0: { s: 'plaster', c: ['#e3dccb', '#d0c8b5', '#eee9dc'], k: { sand: .7, trowel: .3 } } } },
+    look: { build: 'brickwall', unit: [625, 200, 250], joint: 2, bond: 'stretcher', ret: .95, rake: 0, v: .02, hue: .006, worn: { r: .0022, wob: .0003, chip: .002, wf: 14 }, coats: [{ t: 8, R: 20, wave: .6, hi: .97, lo: .04, at: .32, soft: .75 }], surf: { unit: { s: 'concrete', c: ['#dcdad3', '#cbc8c0', '#e9e7e1'], k: { hole: 2, grit: 0, stain: .05, foam: 1 } }, joint: { s: 'mortar', c: ['#c9c6bd', '#b5b2a9', '#d8d5cd'], k: { grain: .2 } }, coat0: { s: 'plaster', c: ['#e3dccb', '#d0c8b5', '#eee9dc'], k: { sand: .7, trowel: .3 } } } },
   },
   {
     id: 'cork', name: 'Expanded cork board', local: [],
