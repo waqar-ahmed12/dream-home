@@ -1,5 +1,23 @@
 # Handoff: dream house, Stage 1 (materials library)
 
+## Savepoint, 26 December 2026 (newer than the rest of this file)
+
+**Finished:** all 79 card pictures are made. Every sample and house piece was looked at in all five lights, in full and low detail, and the room in light and dark theme at laptop and phone sizes. Filters, fact sheets, Compare, tray, keyboard and copy button were used and repaired. The browser check of all 158 pieces found 0 problems.
+
+**Speed** (measured on the laptop's built-in AMD graphics, not on the RTX 5050): one frame about 12 ms, at most 21 ms; low detail about 6 ms. Four heavy pieces in Compare: 21 to 34 ms. Textures: at most about 575 MB, in low detail about 100 MB, plus 128 MB for the shadow.
+
+**Facts:** every number in `materials.js` was compared with its source, and every measured fact without a number was read beside its source. Wrong or too strong ones were corrected. These were old mistakes from before `duet-work`.
+
+**Left**
+1. After the last text changes of today, open the page once and look at some fact sheets (brownstone, chips-terrazzo, aluminium-window, rcc-slab). Only `node test.js` ran after them.
+2. `adobe`, earthquake fact: its link `nmcode` opens only the list of sections. The two-storey rule is in section 14.7.4.9, the bond beam in 14.7.4.17.
+3. Bring the rest of this file up to date, then report to the owner.
+4. Owner or supervisor: test on a real phone and on the RTX 5050.
+
+**Then stop. Stage 2 starts only when the owner describes the house (questions in `STAGE1.md`).**
+
+A local git setting on the laptop lets a plain `git push` push only `verify-duet`. To undo it: `git config --unset remote.origin.push`.
+
 Work branch: `verify-duet`, made from `duet-work` on 25 Dec 2026 to check that work and fix it. **Never push to `main` or to `stage-1-materials`, and never merge: the supervisor decides that.** The repo was empty, so GitHub shows `stage-1-materials` as the default branch.
 
 Last updated: 26 Dec 2026. This file is updated with every push.
