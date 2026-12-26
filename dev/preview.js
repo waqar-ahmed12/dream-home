@@ -15,9 +15,9 @@ function colourOf(L, slot) {
   if (!sp) return { c: [1, 0, 1], missing: true };
   const R = ctx.SURF[sp.s]; if (!R) return { c: [1, 0, 1], missing: true };
   let c = (sp.c && sp.c[0]) || R.c[0]; if (sp.k?.paint && (sp.c?.[4] || R.c[4])) c = sp.c?.[4] || R.c[4];
-  if (sp.s === 'glass') return { c: hex(c).map(v => v * .5), glass: true };
+  if (sp.s === 'glass') return { c: hex(c).map(v => v * .5), glass: true, two: true };
   if (sp.pat) c = '#5577cc';
-  return { c: hex(c) };
+  return { c: hex(c), two: !!sp.thin || sp.s === 'mesh' };   // the page draws these from both sides
 }
 function run(id, mode, out, views, Lover, sizeW = 1000, sizeH = 760) {
   const m = ctx.MATERIALS.find(q => q.id === id), L = Lover || m.look;
@@ -44,8 +44,8 @@ function run(id, mode, out, views, Lover, sizeW = 1000, sizeH = 760) {
         const ux = P[B * 3] - P[A * 3], uy = P[B * 3 + 1] - P[A * 3 + 1], uz = P[B * 3 + 2] - P[A * 3 + 2], wx = P[C * 3] - P[A * 3], wy = P[C * 3 + 1] - P[A * 3 + 1], wz = P[C * 3 + 2] - P[A * 3 + 2];
         let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
         const vx = cam.position.x - P[A * 3], vy = cam.position.y - P[A * 3 + 1], vz = cam.position.z - P[A * 3 + 2]; const back = nx * vx + ny * vy + nz * vz < 0; if (back) { nx = -nx; ny = -ny; nz = -nz; }
-        const lam = Math.max(0, nx * sun.x + ny * sun.y + nz * sun.z), sky = .5 + .5 * ny, cc = g.c.slice(A * 3, A * 3 + 3), sh = (.32 * sky + .85 * lam) * (back ? .6 : 1);
-        const R = col.c[0] * cc[0] * sh, G = col.c[1] * cc[1] * sh, Bc = col.c[2] * cc[2] * sh;
+        const lam = Math.max(0, nx * sun.x + ny * sun.y + nz * sun.z), sky = .5 + .5 * ny, cc = g.c.slice(A * 3, A * 3 + 3), sh = .32 * sky + .85 * lam;
+        const [R, G, Bc] = back && !col.two ? [1, 0, 0] : col.c.map((v, i) => v * cc[i] * sh);   // red = a face that looks away: the real page does not draw it at all
         const x0 = Math.max(ox, Math.floor(Math.min(ax, bx, cx))), x1 = Math.min(ox + sizeW - 1, Math.ceil(Math.max(ax, bx, cx))), y0 = Math.max(0, Math.floor(Math.min(ay, by, cy))), y1 = Math.min(H - 1, Math.ceil(Math.max(ay, by, cy)));
         for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
           const px = x + .5, py = y + .5, w0 = ((bx - px) * (cy - py) - (by - py) * (cx - px)) / area, w1 = ((cx - px) * (ay - py) - (cy - py) * (ax - px)) / area, w2 = 1 - w0 - w1; if (w0 < 0 || w1 < 0 || w2 < 0) continue;

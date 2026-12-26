@@ -20,6 +20,12 @@ assert.deepStrictEqual(wrong, []); assert(new Set(M.map(m => m.id)).size === M.l
 for (const p in PLACES) assert(M.filter(m => m.place === p).length >= 15, p + ' has too few'); for (const p in PARTS) assert(M.some(m => m.parts.includes(p)), 'nothing for ' + p);
 assert.deepStrictEqual(Object.keys(SOURCES).filter(k => !used.has(k)), [], 'sources nobody uses');
 
+// STAGE1.md: right counts, only materials that can be had in Rawalpindi, quotes and numbers that stand in the facts
+const stage = read('STAGE1.md'), facts = read('materials.js'), has = (t, s) => assert(t.includes(s), 'STAGE1.md: ' + s);
+has(stage, `${M.length} materials, ${Object.keys(SOURCES).length} sources`); for (const [p, name] of Object.entries({ rawalpindi: 'Rawalpindi and Potohar', multan: 'South Punjab', usa: 'the United States', europe: 'Europe' })) has(stage, `${M.filter(m => m.place === p).length} from ${name}`); has(stage, `all ${Object.keys(PARTS).length} parts`);
+for (const [, id] of stage.matchAll(/`([\w-]+)`/g)) assert(M.find(m => m.id === id)?.get[0] === 'yes', `STAGE1.md: ${id} is not in the list or cannot be had in Rawalpindi`);
+for (const [, q] of stage.matchAll(/“([^”]+)”/g)) has(facts, q); for (const [n] of stage.matchAll(/Rs \d[\d.,]*\d|\d[\d.,]* (?:°C|mm|kg)/g)) has(facts, n);
+
 // everything the 3D room needs is there
 const names = (file, start) => { const t = read(file), a = t.indexOf(start); return new Set([...t.slice(a, t.indexOf('\n};', a)).matchAll(/^  (\w+)(?:\(|:)/gm)].map(x => x[1])); };
 const builds = names('shapes.js', 'const BUILD'), surfs = names('textures.js', 'const SURF'), pats = names('textures.js', 'const PATTERN'), todo = { builder: new Set(), surface: new Set(), pattern: new Set(), thumb: new Set() };
@@ -35,6 +41,7 @@ if (Object.values(todo).some(v => v.size)) process.exitCode = 1;
 
 if (process.argv[2] === 'links') (async () => {
   const urls = [...new Set(Object.entries(SOURCES).map(([k, s]) => k === 'rekhta' ? s[1] + 'chhappar' : s[1]))]; let bad = 0;
-  const one = async u => { try { const r = await fetch(u, { headers: { 'user-agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(40000) }); r.body?.cancel(); if (!r.ok) { bad++; console.log(r.status, u); } } catch (e) { bad++; console.log(e.cause?.code || e.name, u); } };
-  for (let i = 0; i < urls.length; i += 8) await Promise.all(urls.slice(i, i + 8).map(one)); console.log(`${urls.length} links tried, ${bad} did not answer normally (403 means the site refuses scripts; open those by hand)`);
+  const one = async u => { try { const r = await fetch(u, { headers: { 'user-agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(40000) }); r.body?.cancel(); return r.ok || r.status; } catch (e) { return e.cause?.code || e.name; } };
+  const slow = []; for (let i = 0; i < urls.length; i += 8) slow.push(...(await Promise.all(urls.slice(i, i + 8).map(async u => await one(u) === true ? null : u))).filter(Boolean)); for (const u of slow) { const e = await one(u); if (e !== true) { bad++; console.log(e, u); } }   // a second, slower try for those that did not answer
+  console.log(`${urls.length} links tried, ${bad} did not answer normally (403 means the site refuses scripts; open those by hand)`);
 })();
