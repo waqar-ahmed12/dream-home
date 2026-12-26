@@ -95,8 +95,12 @@ function panel() {
   $('app').dataset.tab = S.tab; document.querySelectorAll('#tabs button').forEach(b => { b.setAttribute('aria-selected', b.dataset.tab === S.tab); const n = { compare: S.compare.length, house: S.house.length }[b.dataset.tab]; if (n !== undefined) b.textContent = { compare: 'Compare', house: 'My house' }[b.dataset.tab] + (n ? ` (${n})` : ''); });
   $('panel').innerHTML = S.tab === 'compare' ? comparePage() : S.tab === 'house' ? housePage() : factsOf(byId[S.id]);
 }
-function open(id, stay) { if (!byId[id]) id = MATERIALS[0].id; const fresh = id !== S.id; S.id = id; if (!stay) S.tab = 'facts'; if (decodeURIComponent(location.hash.slice(1)) !== id) history.replaceState(null, '', '#' + id); library(); panel(); $('panel').scrollTop = 0; draw(fresh); }
+function open(id, stay) { if (!byId[id]) id = MATERIALS[0].id; const fresh = id !== S.id; S.id = id; if (!stay) S.tab = 'facts'; if (decodeURIComponent(location.hash.slice(1)) !== id) history.replaceState(null, '', '#' + id); library(); $('list').querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' }); panel(); $('panel').scrollTop = 0; draw(fresh); }
 function tab(t) { const was = S.tab === 'compare'; S.tab = t; if (matchMedia('(min-width: 1000px)').matches && t === 'library') S.tab = 'facts'; panel(); if (was || t === 'compare') draw(true); }
+async function copy(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch { /* a page opened over plain http has no clipboard: the old way still works */ }
+  const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok;
+}
 const flip = (list, id) => { const i = list.indexOf(id); i >= 0 ? list.splice(i, 1) : list.push(id); };
 
 document.addEventListener('click', async e => {
@@ -106,9 +110,11 @@ document.addEventListener('click', async e => {
   if (d.do === 'tray') { flip(S.house, S.id); save(); panel(); } if (d.do === 'cmp') { flip(S.compare, S.id); panel(); }
   if (d.do === 'mode') { S.mode = S.mode === 'house' ? 'sample' : 'house'; draw(true); } if (d.do === 'under' && room) { room.goal = { ...room.view, el: room.view.el < 0 ? 12 : -26, py: 0 }; room.touch(); }
   if (d.do === 'low' && room) { S.low = !S.low; save(); $('busy').hidden = false; requestAnimationFrame(() => setTimeout(() => { room.quality(S.low); draw(); }, 30)); }
-  if (d.do === 'copy') { const t = 'Materials I like for my house:\n' + S.house.map(i => `- ${byId[i].name} (${byId[i].parts.map(p => PARTS[p].toLowerCase()).join(', ')})`).join('\n'); try { await navigator.clipboard.writeText(t); b.textContent = 'Copied'; } catch { b.textContent = 'Could not copy'; } }
+  if (d.do === 'copy') { const t = 'Materials I like for my house:\n' + S.house.map(i => `- ${byId[i].name} (${byId[i].parts.map(p => PARTS[p].toLowerCase()).join(', ')})`).join('\n'); b.textContent = await copy(t) ? 'Copied' : 'Could not copy'; b.focus(); }
   if (b.id === 'reset') { $('filters').reset(); library(); }
 });
+// a list that is drawn again has new buttons: give the keyboard its place back
+document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.isConnected) return; const [k, v] = Object.entries(b.dataset)[0], again = document.querySelector(`[data-${k}="${v}"]`); (again?.offsetParent ? again : $('panel')).focus({ preventScroll: true }); });
 $('filters').addEventListener('input', library); $('filters').addEventListener('submit', e => e.preventDefault());
 addEventListener('hashchange', () => open(decodeURIComponent(location.hash.slice(1))));
 open(decodeURIComponent(location.hash.slice(1)) || MATERIALS[0].id);

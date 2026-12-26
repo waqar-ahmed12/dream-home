@@ -23,7 +23,14 @@ async function checkAll(ids) {
       let out = 0, all = 0, far = 0; for (const g of Object.values(k.slots)) for (let i = 0; i < g.p.length; i += 9) { if (info.el < 0 && g.p[i + 1] < info.y - .3) continue; v.set(g.p[i], g.p[i + 1], g.p[i + 2]).project(c); const q = Math.max(Math.abs(v.x), Math.abs(v.y)); all++; if (q > 1) out++; else if (q > far) far = q; } if (out > all * (asp > 1 ? .03 : .1)) say(m, mode, `${Math.round(out / all * 100)}% is outside the picture (${asp > 1 ? 'laptop' : 'phone'})`); if (far < .5) say(m, mode, 'too small in the picture'); }
     if (typeof room !== 'undefined') for (const [side, share] of Object.entries(backwards(k, L, info))) if (share > (side === 'front' ? .0015 : .05)) say(m, mode, `${(share * 100).toFixed(1)}% of the picture shows the back of a face (${side})`);
   } catch (e) { say(m, mode, 'crashed: ' + e.message); }
-  DETAIL = was; boxes.clear(); const all = [...new Set(bad)]; console.log(all.join('\n') + `\n${all.length} problems. Most triangles: ${most.join(', ')}`); return all;
+  DETAIL = was; boxes.clear(); bad.push(...checkStage()); const all = [...new Set(bad)]; console.log(all.join('\n') + `\n${all.length} problems. Most triangles: ${most.join(', ')}`); return all;
+}
+
+// Comparing four and changing the view must not throw away a piece that is on the stage (once it did, and joints turned black). Browser only
+function checkStage() {
+  if (typeof room === 'undefined') return []; const bad = [], low = room.low, four = MATERIALS.slice(0, 4);
+  for (const q of [true, false]) { room.quality(q); for (const mode of ['house', 'sample', 'house']) { room.show(four.map(m => ({ id: m.id, mode }))); const lost = room.items.filter(P => room.pieces.get(P.key) !== P); if (lost.length) bad.push(`thrown away while on the stage (${q ? 'low' : 'full'} detail): ${lost.map(P => P.key).join(', ')}`); } }
+  room.quality(low); return bad;
 }
 
 // The room draws only the front of a face. Paint fronts green and backs red, look from all round, and give the share of red. Browser only

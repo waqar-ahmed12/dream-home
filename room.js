@@ -63,8 +63,8 @@ function Room(canvas, look) {                                      // look(id) -
     WEATHER.uFar.value.copy(skyU.uGC.value).multiplyScalar(L.amb); scene.environment = envs[name]; sun.color.set(L.col); sun.intensity = L.sun; sun.visible = L.sun > 0; const on = !!L.lamp; bulb.visible = fill.visible = lampM.visible = on; WEATHER.uWet.value = L.wet || 0; rain.visible = !!L.wet; self.sun = s; self.touch();
   };
 
-  /* pieces: built once, kept while there is room */
-  self.piece = (id, mode) => {
+  /* pieces: built once, kept while there is room. The ones about to be shown are never thrown away */
+  let want = []; self.piece = (id, mode) => {
     const key = id + '/' + mode; let P = pieces.get(key); if (P) { pieces.delete(key); pieces.set(key, P); return P; }
     const t0 = performance.now(), D = look(id), L = D.look, k = Kit(7 + [...id].reduce((s, c) => s * 31 + c.charCodeAt(0) | 0, 0)), px = self.low ? 512 : 1024, main = Object.keys(L.surf || {})[0], info = BUILD[L.build](k, L, mode) || {}, group = new THREE.Group(), used = []; let front = 0; for (const g of Object.values(k.slots)) for (let i = 2; i < g.p.length; i += 3) if (g.p[i] > front) front = g.p[i]; stage(k, mode, info);
     for (const [slot, g] of Object.entries(k.slots)) {
@@ -75,7 +75,7 @@ function Room(canvas, look) {                                      // look(id) -
     }
     (k.extra || []).forEach(o => { o.traverse?.(q => { q.userData.extra = true; }); group.add(o); });
     P = { key, id, mode, group, info: { r: 1, y: .5, x: 0, z: 0, front, ...info }, used, tris: group.children.reduce((s, m) => s + (m.geometry?.index?.count || 0) / 3, 0) }; shadeOf(group, self.low ? 40 : 128);
-    P.ms = Math.round(performance.now() - t0); pieces.set(key, P); const max = self.low ? 5 : 9; for (const [q, old] of pieces) { if (pieces.size <= max) break; if (self.items.some(i => i.key === q) || q === key) continue; drop(old); }
+    P.ms = Math.round(performance.now() - t0); pieces.set(key, P); const max = self.low ? 5 : 9; for (const [q, old] of pieces) { if (pieces.size <= max) break; if (want.includes(q) || q === key) continue; drop(old); }
     return P;
   };
   const drop = P => { pieces.delete(P.key); scene.remove(P.group); P.group.traverse(o => o.geometry?.dispose()); P.used.forEach(s => s.free()); };
@@ -112,7 +112,7 @@ function Room(canvas, look) {                                      // look(id) -
   /* camera: one view shared by all pieces */
   self.show = list => {                                            // [{id, mode}]
     for (const i of self.items) if (i.group) i.group.visible = false;
-    self.items = list.map(({ id, mode }) => self.piece(id, mode)); self.items.forEach(P => { scene.add(P.group); P.group.visible = false; }); self.touch();
+    want = list.map(i => i.id + '/' + i.mode); self.items = list.map(({ id, mode }) => self.piece(id, mode)); self.items.forEach(P => { scene.add(P.group); P.group.visible = false; }); self.touch();
   };
   const aim = new THREE.Vector3();
   function look1(P, asp) {

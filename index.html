@@ -32,6 +32,7 @@ a { color: var(--cobalt); }
 
 /* the stage */
 #stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; background: #c9d2d3; overflow: hidden; }
+#stage.many { background: var(--bg); }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 #view:active { cursor: grabbing; }
 #view:focus-visible { outline-offset: -4px; }
@@ -45,6 +46,7 @@ a { color: var(--cobalt); }
 #lights { left: 12px; right: 12px; bottom: 12px; justify-content: center; }
 .many #tools { top: auto; bottom: 66px; left: 12px; justify-content: center; max-width: none; }
 .many #hint { display: none; }
+.many #view { height: calc(100% - 118px); }   /* the pictures end above the two rows of buttons */
 .chip { min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid rgba(255, 255, 255, .35); background: rgba(20, 30, 42, .72); color: #fff; display: inline-flex; align-items: center; gap: 8px; font-weight: 500; font-size: 15px; white-space: nowrap; }
 .chip:hover { background: rgba(20, 30, 42, .9); }
 .chip[aria-pressed="true"] { background: #fff; color: #14223b; border-color: #fff; }
@@ -142,7 +144,7 @@ td, th { text-align: left; vertical-align: top; padding: 7px 0; border-top: 1px 
   #filters { display: flex; flex-wrap: wrap; }
   #filters input { flex: 1 0 100%; }
   #filters select { flex: 1 1 29%; width: auto; padding: 0 6px; font-size: 16px; }
-  .many #tools { bottom: 58px; }
+  #filters #f-suits { flex-basis: 35%; }
   #lights { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; left: 0; right: 0; bottom: 0; padding: 8px 10px 10px; scrollbar-width: none; }
   .chip { padding: 0 12px; }
   #tools { top: 8px; right: 8px; }
@@ -150,6 +152,11 @@ td, th { text-align: left; vertical-align: top; padding: 7px 0; border-top: 1px 
   .label b { font-size: 18px; }
   #hint { bottom: 60px; }
   .page { padding: 14px 16px 40px; }
+  /* comparing in a small room: one row of buttons */
+  .many #view { height: calc(100% - 62px); }
+  .many #tools { left: 10px; right: auto; bottom: 10px; }
+  .many #tools :not([data-do="mode"]) { display: none; }
+  .many #lights { left: 158px; padding-left: 0; }
 }
 @media (max-width: 999px) and (max-height: 560px) { #app, #app.wide { grid-template: minmax(0, 1fr) / 52% 48%; grid-template-areas: "stage side"; } #side { border-left: 1px solid var(--line); } #lib { overflow: auto; } #lib .scroll { flex: none; overflow: visible; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
