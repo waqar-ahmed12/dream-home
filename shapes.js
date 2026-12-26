@@ -137,10 +137,12 @@ function brickwork(k, o) {
 }
 // A coat of plaster round the same corner. top(a) = height of its torn edge; a < 0 on the long side, a > 0 on the short side
 function coat(k, slot, o) {
-  const { t, len, ret = .55, top, base = 0, off = 0, wave = .002, wf = 3, step = DETAIL > .7 ? .012 : .025, rows = DETAIL > .7 ? 34 : 14, c } = o, seed = k.rand() * 50, R = Math.min(o.R || .03, (t + off) * (t + off < .006 ? 1.3 : 2.2)), arc = R * Math.PI / 2, a0 = -len, a1 = ret + arc, na = Math.ceil((a1 - a0) / step);
+  const { t, len, ret = .55, top, base = 0, off = 0, wave = .002, wf = 3, step = DETAIL > .7 ? .012 : .025, rows = DETAIL > .7 ? 34 : 14, c } = o, seed = k.rand() * 50, R = Math.min(o.R || .03, (t + off) * (t + off < .006 ? 1.3 : 2.2)), arc = R * Math.PI / 2;
+  // grid lines on both ends and the middle of the rounded corner: a coarse grid would cut the corner off and show the bricks
+  const n1 = Math.ceil(len / step), n2 = 2 * Math.ceil(arc / step / 2), n3 = Math.ceil(ret / step), na = n1 + n2 + n3, along = u => { const i = u * na; return i <= n1 ? len * (i / n1 - 1) : i <= n1 + n2 ? arc * (i - n1) / n2 : arc + ret * (i - n1 - n2) / n3; };
   const pt = (a, d) => { if (a <= 0) return [a - R, d + R - R, 0, 1]; if (a < arc) { const A = a / arc * Math.PI / 2, q = R + d + .002 * Math.sin(2 * A); return [-R + Math.sin(A) * q, -R + Math.cos(A) * q, Math.sin(A), Math.cos(A)]; } return [d, -R - (a - arc), 1, 0]; };
-  const f = (u, v) => { const a = mix(a0, a1, u), T = Math.max(0, top(a > arc ? a - arc + R : a > 0 ? 0 : a - R)), body = Math.min(1, v / .94), y = T * body, th = off + (v > .94 ? t * (1 - (v - .94) / .06 * 1.02) : t + wave * fbm3(a * wf + seed, y * wf, 3)); const q = pt(a, th); return [q[0], base + y + (v > .94 ? (noise3(a * 60, seed, v * 9)) * .002 : 0), q[1]]; };
-  k.add(slot, sheet(f, na, rows, (u, v) => [mix(a0, a1, u), top(mix(a0, a1, u)) * Math.min(1, v / .94) + Math.max(0, v - .94) * .2]), 0, 0, 0, { c });
+  const f = (u, v) => { const a = along(u), T = Math.max(0, top(a > arc ? a - arc + R : a > 0 ? 0 : a - R)), body = Math.min(1, v / .94), y = T * body, th = off + (v > .94 ? t * (1 - (v - .94) / .06 * 1.02) : t + wave * fbm3(a * wf + seed, y * wf, 3)); const q = pt(a, th); return [q[0], base + y + (v > .94 ? (noise3(a * 60, seed, v * 9)) * .002 : 0), q[1]]; };
+  k.add(slot, sheet(f, na, rows, (u, v) => [along(u), top(along(u)) * Math.min(1, v / .94) + Math.max(0, v - .94) * .2]), 0, 0, 0, { c });
 }
 const torn = (hi, lo, at, soft, seed, rough = .05) => a => { const x = a < 0 ? -a : a * .8, t = mix(hi, lo, smooth(at, at + soft, x)); return Math.max(0, t + rough * fbm3(a * 6 + seed, seed, 0) + rough * .45 * noise3(a * 34, seed, 1) + rough * .2 * noise3(a * 110, seed, 2)); };
 
@@ -665,7 +667,7 @@ const BUILD = {
       const s = .61; for (let z = z0 + .03; z < z1; z += .305) k.beam('timber', W, .019, .064, 0, Y + .0105, z, { grain: 'x' });
       for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) { const x = a + i * s, z = z0 + j * s; if (z + s > z1 + .14) continue; const loose = i === 2 && j === 1; k.within({ x: x + (loose ? s : s / 2), y: Y - .0005, z: z + s / 2, rx: Math.PI / 2 }, () => loose ? k.within({ ry: .5 }, () => k.within({ x: -s / 2 }, () => tin('raw', s - .002, {}))) : tin('panel', s - .002, { c: tint(.01) })); }
     }
-    return { r: 1.08, y: Y - .14, x: -.08, z: -.05, el: -38, lamp: [0, 1.2, .5], exp: 1.7 };
+    return { r: 1.08, y: Y - .14, x: -.08, z: -.05, el: -38, lamp: [0, 1.2, .5], exp: 1.2 };
   },
 
   // A slice through the bottom of a house: concrete bed, stepped brick, damp course, wall. With salt: the back half has no damp course
