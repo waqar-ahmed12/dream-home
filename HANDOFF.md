@@ -39,7 +39,7 @@ A dream house designed in 3D, in two stages.
 
 ## Check of `duet-work` (in progress on `verify-duet`)
 
-**Savepoint, 25 Dec 2026.** Everything is committed. Work stopped in step B1 below.
+**Savepoint, 26 Dec 2026.** Everything is committed. Work goes on in list B below, from the top.
 
 ### Finished
 - Every change read, every fact and link of the new text checked, the page used at laptop, phone and sideways phone size.
@@ -48,22 +48,17 @@ A dream house designed in 3D, in two stages.
 - Eleven builders replaced with better versions (floor, topping, rubble, laced, cutbrick, footing, rammed, jaliwall, steps, vault, tilepanel), the six tile drawings back in full colour, the samples of all brick and block walls rebuilt.
 - `dev/checkall.js` now also finds floating parts, faces that point backwards (invisible in the room), parts under the table and pieces cut off by the camera. First run: 133 problems. Left in the finished builders: only the back of the `aac` wall (5.1%, limit 5%).
 
-### A. Next: one wall in one piece
-Walls with an opening are four boxes, so dark seams show at sill and lintel height (window, door, blind, brise). Add one helper in `shapes.js` that makes a wall with a square opening as a grid (a point about every 0.12 m, because the soft shade is stored per point) and use it in all four.
+- Walls with an opening are one piece now (`openWall`). Rebuilt with it and checked: windows (5), door, blind, sun-breaker (brise). Frame walls (8) have proper corners, laps and wire lath. The cut end of a timber takes the colour of its own wood (`surfOf`).
 
 ### B. Faults still in the older builders
-1. **framewall**: corner boards do not meet; fibre-cement has no lap lines and orange wood flecks; falu-red sample has the grain across; stucco lath is a solid sheet instead of wire mesh.
-2. **pitched**: gi-roof sample hangs in the air and shows back faces; standing-seam rib looks like a loose pipe; slate and asphalt samples cut into each other.
-3. **window**: grille does not touch the frame; louvre-shutter has a gap above the louvres and black shapes in the glass; triple-window has a black area in the open sash and its sample does not show three panes; sash handle floats.
-4. **door**: rosettes and studs point backwards, so they are invisible; the ring floats; the sample sinks into the table.
-5. **blind**: the mat hangs from nothing.
-6. **beamroof**: tiron T-irons are upside down (the flat side must be at the bottom to carry the tiles); jack-arch has open 8 mm gaps; the reed sample floats.
-7. **ceiling**: grid hangs from nothing; naqqashi should use the six-colour drawing; tin relief is almost invisible; the camera shows mostly walls.
-8. **slabedge**: bars float; render board stands in front of the foam; foam and concrete cut into each other in the sample.
-9. **timberframe**: half-timber panels are broken (zigzag bricks, black slots); sample timbers sink and overlap; the back of dhajji shows back faces (16.9%).
-10. **porch**: the deck has nothing under it, the top is cut off by the camera, the sample needs a framed mesh.
-11. **thatch, chhappar, turf**: look like mattresses and a green plate. Use the `straw` surface, real courses and strands, grass blades.
-12. **fence** (sample end floats), **clt** (outer boards float), **brise** (blades stick out above the ledge).
+1. **pitched**: gi-roof sample hangs in the air and shows back faces; standing-seam rib looks like a loose pipe; slate and asphalt samples cut into each other.
+2. **beamroof**: tiron T-irons are upside down (the flat side must be at the bottom to carry the tiles); jack-arch has open 8 mm gaps; the reed sample floats.
+3. **ceiling**: grid hangs from nothing; naqqashi should use the six-colour drawing; tin relief is almost invisible; the camera shows mostly walls.
+4. **slabedge**: bars float; render board stands in front of the foam; foam and concrete cut into each other in the sample.
+5. **timberframe**: half-timber panels are broken (zigzag bricks, black slots); sample timbers sink and overlap; the back of dhajji shows back faces (16.9%).
+6. **porch**: the deck has nothing under it, the top is cut off by the camera, the sample needs a framed mesh.
+7. **thatch, chhappar, turf**: look like mattresses and a green plate. Use the `straw` surface, real courses and strands, grass blades.
+8. **fence** (sample end floats), **clt** (outer boards float).
 
 ### C. Facts to correct in `materials.js`
 - Guastavino article is gone (404). Use `https://web.archive.org/web/20221211193336/https://www.structuremag.org/?p=2046` and say it is an archived copy. Daily Times: drop `/amp` from the link.

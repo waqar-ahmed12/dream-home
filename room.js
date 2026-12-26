@@ -68,7 +68,7 @@ function Room(canvas, look) {                                      // look(id) -
     const key = id + '/' + mode; let P = pieces.get(key); if (P) { pieces.delete(key); pieces.set(key, P); return P; }
     const t0 = performance.now(), D = look(id), L = D.look, k = Kit(7 + [...id].reduce((s, c) => s * 31 + c.charCodeAt(0) | 0, 0)), px = self.low ? 512 : 1024, main = Object.keys(L.surf || {})[0], info = BUILD[L.build](k, L, mode) || {}, group = new THREE.Group(), used = []; stage(k, mode, info);
     for (const [slot, g] of Object.entries(k.slots)) {
-      const spec = L.surf?.[slot] || (slot.endsWith('End') && L.surf?.[slot.slice(0, -3) + 'End']) || COMMON[slot] || (slot.endsWith('End') ? COMMON.timberEnd : null); if (!spec) throw Error(id + ': no surface for ' + slot);
+      const spec = surfOf(L, slot); if (!spec) throw Error(id + ': no surface for ' + slot);
       const S = baker.get(spec, slot === 'ground' ? 1024 : px * (spec.px || (slot === main ? 2 : 1))), geo = new THREE.BufferGeometry(), n = g.p.length / 3; used.push(S);
       geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(g.p), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(g.n), 3)); geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.u), 2)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.c), 3)); geo.setAttribute('aVis', new THREE.BufferAttribute(new Uint8Array(n * 2).fill(255), 2, true)); geo.setIndex(n > 65535 ? new THREE.BufferAttribute(new Uint32Array(g.i), 1) : new THREE.BufferAttribute(new Uint16Array(g.i), 1));
       const m = new THREE.Mesh(geo, S.material); m.name = slot; m.castShadow = slot !== 'ground' && !S.material.transparent; m.receiveShadow = true; group.add(m);

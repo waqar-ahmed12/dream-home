@@ -142,11 +142,12 @@ const SURF = {
     float ru=smoothstep(-.05,.05,F(p,vec2(5),6,11)-.115*log((1.-k_rust)/max(k_rust,.001)))*step(.001,k_rust); a=mix(a,c2*(.65+.55*(.5+N(p,vec2(150),13))),ru); k=mix(k,0.,ru); r=mix(r,.93,ru); h+=ru*(.0003+.0003*N(p,vec2(180),14));` },
   // one even colour with a little life in it. c1 and c2 are a darker and a lighter tone (left out: all the same)
   plain: { tile: 1, c: ['#888888', '', ''], k: { rough: .7, soak: .2, grain: .3 }, gl: `float B=F(p,vec2(8),5,3), C=F(p,vec2(90),3,7), s=N(p,vec2(600),5); a=mix(c0,c1,smoothstep(0.,.8,B+.7*C)); a=mix(a,c2,smoothstep(0.,.8,-B+.7*C)); a*=1.+.05*B+.08*s*k_grain; h=(s*.00012+C*.0004+B*.0002)*k_grain; r=k_rough+.04*B; k=k_soak;` },
-  // straw, reed and grass, lying along y. ends 1 = you look at the cut ends
-  straw: { tile: .6, c: ['#b99a5e', '#7d6138', '#dcc58e'], k: { ends: 0, rough: .82, soak: .45 }, gl: `
+  // straw, reed and grass, lying along y. ends 1 = you look at the cut ends, row 1 = split reeds tied side by side in a mat
+  straw: { tile: .6, c: ['#b99a5e', '#7d6138', '#dcc58e'], k: { ends: 0, row: 0, rough: .82, soak: .45 }, gl: `
     vec2 o=p+vec2(.010*N(p,vec2(5,2),1)+.004*N(p,vec2(14,5),2),0.); float f1=N(o,vec2(150,4),3), f2=N(o,vec2(300,9),4), f3=N(o+.3,vec2(80,3),5), A=F(p,vec2(2,1),4,6), gap=smoothstep(.30,.75,-f1-.4*f2);
     a=mix(c0,c1,smoothstep(-.1,.7,f3+.3*f2)); a=mix(a,c2,.75*smoothstep(.05,.7,f1)); a*=(1.+.22*f2+.14*A)*(1.-.6*gap); h=f1*.0011+f3*.0014+f2*.0005-gap*.0012;
     if(k_ends>0.){ V v=cel(p,vec2(92),21); float rim=bump(v.d,.20,.46), hole=bump(v.d,.03,.15); vec3 e=mix(c1*.35,mix(c0,c2,v.r.x)*(.65+.5*v.r.y),rim)*(1.-.55*hole); a=mix(a,e*(1.+.14*A),k_ends); h=mix(h,rim*.0020*(.5+.5*v.r.z)-hole*.0012,k_ends); }
+    if(k_row>0.){ float q=p.x*110., u=abs(fract(q)-.5)*2.; vec3 e=H(vec2(floor(q),7.),vec2(110.,9.),31); a=mix(mix(c0,c1,e.x*.6),c2,e.y*.6)*(1.+.2*f2+.1*A)*(1.-.7*smoothstep(.72,.97,u)); h=sqrt(max(0.,1.-u*u))*.0018; }
     r=k_rough; k=k_soak;` },
   // expanded cork board: dark, steamed granules pressed together
   cork: { tile: .4, c: ['#4e3424', '#2a1a11', '#74503a', '#9a7755'], k: { soak: .25 }, gl: `
@@ -264,7 +265,7 @@ function Baker(renderer) {
 /* The standard three.js material, taught four things: our two textures, baked shade (aVis), large soft colour changes, and rain. */
 const WEATHER = { uWet: { value: 0 }, uTime: { value: 0 }, uFar: { value: new THREE.Vector3() } };
 function surfaceMaterial(A, N, tile, spec, metal) {
-  const see = { glass: .42, mesh: 2 }[spec.s] || 0, m = new THREE.MeshStandardMaterial({ vertexColors: true, side: spec.thin || see ? THREE.DoubleSide : THREE.FrontSide, transparent: !!see, depthWrite: !see });
+  const see = spec.see ?? ({ glass: .42, mesh: 2 }[spec.s] || 0), m = new THREE.MeshStandardMaterial({ vertexColors: true, side: spec.thin || see ? THREE.DoubleSide : THREE.FrontSide, transparent: !!see, depthWrite: !see });
   const U = { tA: { value: A }, tN: { value: N }, uTile: { value: tile }, uBump: { value: spec.bump ?? 1 }, uMetal: { value: metal ? 1 : 0 }, uMacro: { value: spec.macro ?? .16 }, uFilm: { value: spec.film ?? 1 }, uSee: { value: see }, ...WEATHER };
   m.onBeforeCompile = patch(U); m.customProgramCacheKey = () => 'surface'; return m;
 }

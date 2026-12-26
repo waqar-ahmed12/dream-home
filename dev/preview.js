@@ -11,7 +11,7 @@ const textures = fs.readFileSync(REPO + '/textures.js', 'utf8'); vm.runInContext
 vm.runInContext(fs.readFileSync(REPO + '/shapes.js', 'utf8').replace(/^(let|const) /gm, 'var ').replace(/^function (\w+)/gm, 'var $1 = function $1'), ctx);
 const hex = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
 function colourOf(L, slot) {
-  const sp = L.surf?.[slot] || (slot.endsWith('End') && L.surf?.[slot.slice(0, -3) + 'End']) || ctx.COMMON[slot] || (slot.endsWith('End') ? ctx.COMMON.timberEnd : null);
+  const sp = ctx.surfOf(L, slot);
   if (!sp) return { c: [1, 0, 1], missing: true };
   const R = ctx.SURF[sp.s]; if (!R) return { c: [1, 0, 1], missing: true };
   let c = (sp.c && sp.c[0]) || R.c[0]; if (sp.k?.paint && (sp.c?.[4] || R.c[4])) c = sp.c?.[4] || R.c[4];

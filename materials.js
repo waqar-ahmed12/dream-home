@@ -838,7 +838,7 @@ const MATERIALS = [
     joins: [['Thick mud or brick walls, small high windows', 'm', 'app'], ['A plastic sheet between reeds and mud', 'm', 'blocks']],
     avoid: [['Use as the real roof in monsoon Rawalpindi', 'e', 'rainpindi'], ['Fresh layers added every year without taking off the old weight', 'a']],
     check: true,
-    look: { build: 'beamroof', kind: 'reed', surf: { pole: { s: 'wood', c: ['#6d4d33', '#4a321f', '#8b6748'], k: { ring: .6, knot: 1, wave: .5, grey: .2 } }, poleEnd: { s: 'endgrain' }, reed: { s: 'plain', c: ['#c09a5b', '#9c7840', '#d6b67c'], k: { rough: .6, soak: .3, grain: 1 } }, mud: { s: 'mud', k: { straw: .9, crack: .6, hand: .5 } }, tie: { s: 'plain', c: ['#8a6d45'], k: { rough: .9 } } } },
+    look: { build: 'beamroof', kind: 'reed', surf: { pole: { s: 'wood', c: ['#6d4d33', '#4a321f', '#8b6748'], k: { ring: .6, knot: 1, wave: .5, grey: .2 } }, reed: { s: 'plain', c: ['#c09a5b', '#9c7840', '#d6b67c'], k: { rough: .6, soak: .3, grain: 1 } }, mud: { s: 'mud', k: { straw: .9, crack: .6, hand: .5 } }, tie: { s: 'plain', c: ['#8a6d45'], k: { rough: .9 } } } },
   },
   {
     id: 'chhappar', name: 'Thatched shade roof (chhappar)', local: [['چھپر', 'chhappar', 'Urdu', 'rekhta:chhappar'], ['پھوس', 'phoos (straw)', 'Urdu', 'rekhta:phuus']],
@@ -863,7 +863,7 @@ const MATERIALS = [
     get: ['yes', 'Yes, with thatchers from the villages.', 'a'],
     joins: [['A courtyard, a tree, a charpai and a clay stove at a safe distance', 'a'], ['Posts of kikar on stone or brick feet', 'a']],
     avoid: [['A fixed place on the main house: fire', 'a'], ['Winter as the only shelter', 'a']],
-    look: { build: 'chhappar', surf: { straw: { s: 'plain', c: ['#c2a062', '#9a7c45', '#dbc08a'], k: { rough: .8, soak: .4, grain: 1 } }, pole: { s: 'wood', c: ['#7a5c40', '#553d28', '#987656'], k: { ring: .6, knot: 1, wave: .6, grey: .5 } }, poleEnd: { s: 'endgrain' }, tie: { s: 'plain', c: ['#8a6d45'], k: { rough: .9 } }, floor: { s: 'mud', k: { straw: .4, hand: .8 } } } },
+    look: { build: 'chhappar', surf: { straw: { s: 'plain', c: ['#c2a062', '#9a7c45', '#dbc08a'], k: { rough: .8, soak: .4, grain: 1 } }, pole: { s: 'wood', c: ['#7a5c40', '#553d28', '#987656'], k: { ring: .6, knot: 1, wave: .6, grey: .5 } }, tie: { s: 'plain', c: ['#8a6d45'], k: { rough: .9 } }, floor: { s: 'mud', k: { straw: .4, hand: .8 } } } },
   },
   {
     id: 'chik-blind', name: 'Reed blind (chik)', local: [['چق', 'chiq', 'Urdu', 'rekhta:chiq'], ['سرکی', 'sirki', 'Urdu', 'rekhta:sirkii']],
@@ -888,7 +888,7 @@ const MATERIALS = [
     get: ['yes', 'Yes, chik makers work in Rawalpindi.', 'a'],
     joins: [['A deep verandah, arches, a west-facing window', 'e', 'handbook'], ['Water sprinkled on it on a dry June day, for cool air', 'a']],
     avoid: [['Fixing it inside the glass: the heat is already in', 'e', 'shadepaper'], ['Naked flames near it', 'a']],
-    look: { build: 'blind', surf: { reed: { s: 'plain', c: ['#c7a566', '#a5834a', '#dcc08a'], k: { rough: .55, soak: .3, grain: 1 } }, cloth: { s: 'plain', c: ['#2f5d50', '#234a3f', '#3f7363'], k: { rough: .9, soak: .5, grain: .6 } }, tie: { s: 'plain', c: ['#d9cfb4'], k: { rough: .9 } }, white: { s: 'plaster', c: ['#eadfc8', '#d5c7ab', '#f3ebd9'], k: { trowel: .7, stain: .3 } } } },
+    look: { build: 'blind', surf: { mat: { s: 'straw', c: ['#c7a566', '#a5834a', '#dcc08a'], k: { row: 1, rough: .6, soak: .3 } }, reed: { s: 'plain', c: ['#c7a566', '#a5834a', '#dcc08a'], k: { rough: .55, soak: .3, grain: 1 } }, cloth: { s: 'plain', c: ['#2f5d50', '#234a3f', '#3f7363'], k: { rough: .9, soak: .5, grain: .6 } }, tie: { s: 'plain', c: ['#d9cfb4'], k: { rough: .9 } }, white: { s: 'plaster', c: ['#eadfc8', '#d5c7ab', '#f3ebd9'], k: { trowel: .7, stain: .3 } } } },
   },
   {
     id: 'shisham-door', name: 'Carved shisham door', local: [['شیشم', 'shisham', 'Urdu', 'ursissoo'], ['دروازہ', 'darwaza (door)', 'Urdu', 'wiktdarwaza']],
@@ -1294,7 +1294,7 @@ const MATERIALS = [
     get: ['order', 'Boards and flat sheets come by import. Price in Rawalpindi: not found.', 'a'],
     joins: [['Steel or timber battens with an air gap', 'a'], ['Brick at the base, metal corners', 'a']],
     avoid: [['Old asbestos sheet: never cut or drill it', 'a'], ['Touching the ground', 'a']],
-    look: { build: 'framewall', skin: 'fibre', surf: { unit: { s: 'wood', c: ['#c9a473', '#9f7a4a', '#dcc096', '#8c8880', '#60727a'], k: { paint: 1, knot: .3, ring: 1.4 } }, trim: { s: 'wood', c: ['#c9a473', '#9f7a4a', '#dcc096', '#8c8880', '#efeeea'], k: { paint: 1 } }, stud: { s: 'wood', c: ['#d8b985', '#b38f5b', '#e6cfa3'], k: { knot: .8 } }, sheath: { s: 'wood', c: ['#c9a46b', '#a37f49', '#ddbf8c'], k: { ring: .5, wave: .8 } }, paper: { s: 'plain', c: ['#d9dcda'], k: { rough: .6 } } } },
+    look: { build: 'framewall', skin: 'fibre', surf: { unit: { s: 'wood', c: ['#7d8587', '#666d6f', '#959c9d', '#8c8f8e', '#60727a'], k: { paint: 1, knot: 0, ring: 1.4 } }, trim: { s: 'wood', c: ['#c9a473', '#9f7a4a', '#dcc096', '#8c8880', '#efeeea'], k: { paint: 1 } }, stud: { s: 'wood', c: ['#d8b985', '#b38f5b', '#e6cfa3'], k: { knot: .8 } }, sheath: { s: 'wood', c: ['#c9a46b', '#a37f49', '#ddbf8c'], k: { ring: .5, wave: .8 } }, paper: { s: 'plain', c: ['#d9dcda'], k: { rough: .6 } } } },
   },
   {
     id: 'asphalt-shingle', name: 'Asphalt shingles', local: [],
@@ -1571,7 +1571,7 @@ const MATERIALS = [
     get: ['yes', 'Yes: cement, sand, lime and wire mesh are all here.', 'm', 'mrs'],
     joins: [['Brick and block without wire; steel or timber frames with it', 'm', 'nps22'], ['Clay tile roofs, deep window niches', 'a']],
     avoid: [['Cement stucco on mud brick', 'm', 'nps05'], ['Running it down into the soil', 'a']],
-    look: { build: 'framewall', skin: 'stucco', surf: { coat2: { s: 'plaster', c: ['#e2cfae', '#ccb793', '#efe1c7'], k: { sand: 1, trowel: .5 } }, coat1: { s: 'plaster', c: ['#a49a88', '#8a806f', '#b8ae9c'], k: { sand: 1, trowel: .3 } }, coat0: { s: 'plaster', c: ['#8f8a80', '#756f66', '#a5a096'], k: { sand: .8, brush: 1 } }, lath: { s: 'metal', c: ['#9a9d9d'], k: { spangle: .4, rust: .2 } }, paper: { s: 'plain', c: ['#2c2b28'], k: { rough: .85 } }, sheath: { s: 'wood', c: ['#c9a46b', '#a37f49', '#ddbf8c'], k: { ring: .5, wave: .8 } }, stud: { s: 'wood', c: ['#d8b985', '#b38f5b', '#e6cfa3'], k: { knot: .8 } } } },
+    look: { build: 'framewall', skin: 'stucco', surf: { coat2: { s: 'plaster', c: ['#e2cfae', '#ccb793', '#efe1c7'], k: { sand: 1, trowel: .5 } }, coat1: { s: 'plaster', c: ['#a49a88', '#8a806f', '#b8ae9c'], k: { sand: 1, trowel: .3 } }, coat0: { s: 'plaster', c: ['#8f8a80', '#756f66', '#a5a096'], k: { sand: .8, brush: 1 } }, lath: { s: 'mesh', tile: .5, c: ['#a9acab'], k: { wire: .06 } }, paper: { s: 'plain', c: ['#2c2b28'], k: { rough: .85 } }, sheath: { s: 'wood', c: ['#c9a46b', '#a37f49', '#ddbf8c'], k: { ring: .5, wave: .8 } }, stud: { s: 'wood', c: ['#d8b985', '#b38f5b', '#e6cfa3'], k: { knot: .8 } } } },
   },
   {
     id: 'tin-ceiling', name: 'Pressed metal ceiling', local: [],
@@ -1775,7 +1775,7 @@ const MATERIALS = [
     get: ['substitute', 'Mix red oxide with linseed oil or lime. On brick, the same red comes free.', 'a'],
     joins: [['Rough, unplaned boards; white trim; stone feet', 'm', 'falun'], ['Pine woods and Murree fog', 'a']],
     avoid: [['Planed or already painted wood', 'm', 'falun'], ['Walls you lean on: it rubs off', 'a']],
-    look: { build: 'framewall', skin: 'falu', surf: { unit: { s: 'wood', c: ['#c9a473', '#9f7a4a', '#dcc096', '#8c8880', '#7d2a20'], k: { paint: 1, saw: 1.6, knot: .5, matt: 1 } }, trim: { s: 'wood', c: ['#c9a473', '#9f7a4a', '#dcc096', '#8c8880', '#efeee8'], k: { paint: 1 } }, stud: { s: 'wood', c: ['#c7a878', '#a08150', '#d9bf95', '#8c8880'], k: { knot: .8, saw: .6 } }, sheath: { s: 'plain', c: ['#8a6a48', '#6f5337', '#a08060'], k: { rough: .95, soak: .4, grain: 1 } }, paper: { s: 'plain', c: ['#c9c2b2'], k: { rough: .7 } } } },
+    look: { build: 'framewall', skin: 'falu', surf: { unit: { s: 'wood', c: ['#c9a473', '#9f7a4a', '#dcc096', '#8c8880', '#7d2a20'], k: { paint: 1, saw: .6, knot: .5, matt: 1 } }, trim: { s: 'wood', c: ['#c9a473', '#9f7a4a', '#dcc096', '#8c8880', '#efeee8'], k: { paint: 1 } }, stud: { s: 'wood', c: ['#c7a878', '#a08150', '#d9bf95', '#8c8880'], k: { knot: .8, saw: .6 } }, sheath: { s: 'plain', c: ['#8a6a48', '#6f5337', '#a08060'], k: { rough: .95, soak: .4, grain: 1 } }, paper: { s: 'plain', c: ['#c9c2b2'], k: { rough: .7 } } } },
   },
   {
     id: 'half-timber', name: 'Half-timbered wall', local: [['Fachwerk', '', 'German', 'halfwiki']],
@@ -2028,7 +2028,7 @@ const MATERIALS = [
     get: ['order', 'Double glass in uPVC is the sensible local step; triple is not worth it in Rawalpindi’s mild winter.', 'a'],
     joins: [['Thick insulated walls, outside blinds', 'e', 'phwindow'], ['A house on a noisy road', 'a']],
     avoid: [['Paying for it while the roof is bare concrete', 'e', 'ecbc'], ['Houses without fresh-air openings', 'a']],
-    look: { build: 'window', kind: 'triple', surf: { timber: { s: 'wood', c: ['#cda877', '#a9834f', '#dfc49a'], k: { ring: .8, knot: .05, gloss: .3 } }, frame: { s: 'metal', c: ['#4a4f53'], k: { paint: 1, dull: .5 } }, glass: { s: 'glass', c: ['#a9b8b4'] }, spacer: { s: 'plain', c: ['#1b1c1d'], k: { rough: .5 } } } },
+    look: { build: 'window', kind: 'triple', surf: { timber: { s: 'wood', c: ['#cda877', '#a9834f', '#dfc49a'], k: { ring: .8, knot: .05, gloss: .3 } }, frame: { s: 'metal', c: ['#4a4f53'], k: { paint: 1, dull: .5 } }, glass: { s: 'glass', see: .15, c: ['#a9b8b4'] }, spacer: { s: 'plain', c: ['#1b1c1d'], k: { rough: .5 } } } },
   },
   {
     id: 'clt', name: 'Cross-laminated timber (CLT)', local: [],

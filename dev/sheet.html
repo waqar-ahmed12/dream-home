@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!-- For testing only. Open http://127.0.0.1:8801/dev/sheet.html (python dev/server.py) and use the browser console:
      await contact('test.jpg', [['fired-brick','house','noon'], ['fired-brick','sample','lamp',{az:-30}]], 2)   -> dev/shots/test.jpg
+     (in place of the light write 'red': the front of every face is grey and the back, which must never show, is red)
      await thumbs(['fired-brick'])                                                                              -> thumbs/fired-brick.jpg
      await checkAll()                                                                                           -> a list of everything wrong with the shapes -->
 <meta charset="utf-8"><title>Contact sheets</title><meta name="viewport" content="width=device-width"><style>body{margin:0;background:#ddd}canvas{width:1200px;height:800px;display:block}</style><canvas id="c"></canvas>
@@ -10,7 +11,8 @@
 const errs = []; addEventListener('error', e => errs.push(e.message + ' ' + e.filename + ':' + e.lineno)); const _e = console.error; console.error = (...a) => { errs.push(a.join(' ').slice(0, 3000)); _e(...a); };
 const c = document.getElementById('c'), find = id => MATERIALS.find(m => m.id === id), room = Room(c, find), size = (w, h) => { c.style.width = w + 'px'; c.style.height = h + 'px'; return new Promise(r => setTimeout(r, 40)); };
 const save = (name, url) => fetch('/__save?name=' + name, { method: 'POST', body: url }).then(r => r.text());
-const snap = async (id, mode, light = 'morning', view) => { room.setLight(light); room.show([{ id, mode }]); room.home(true); Object.assign(room.view, view); room.draw(); const im = new Image(); im.src = c.toDataURL('image/jpeg', .9); await im.decode(); return im; };
+const redMat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'varying float v; void main(){ v=.45+.4*normal.y+.15*normal.x; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'varying float v; void main(){ gl_FragColor=gl_FrontFacing?vec4(vec3(v),1.):vec4(1.,0.,0.,1.); }' });
+const snap = async (id, mode, light = 'morning', view) => { room.setLight(light === 'red' ? 'morning' : light); room.show([{ id, mode }]); room.home(true); Object.assign(room.view, view); room.scene.overrideMaterial = light === 'red' ? redMat : null; room.draw(); const im = new Image(); im.src = c.toDataURL('image/jpeg', .9); await im.decode(); return im; };
 async function contact(name, jobs, cols, W = 800, H = 560) {       // jobs [[id, 'house' | 'sample', light, view]]
   await size(W, H); const o = document.createElement('canvas'), g = o.getContext('2d'), info = []; o.width = cols * W; o.height = Math.ceil(jobs.length / cols) * H;
   for (const [i, j] of jobs.entries()) { try { g.drawImage(await snap(...j), i % cols * W, Math.floor(i / cols) * H, W, H); const P = room.items[0]; info.push(`${j[0]}/${j[1]} ${Math.round(P.tris / 1000)}k ${P.ms}ms`); } catch (e) { info.push(j[0] + '/' + j[1] + ' FAILED ' + e.message); } }
