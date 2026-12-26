@@ -54,7 +54,7 @@ function factsOf(m) {
     <h3>What it does well and badly</h3><ul class="does">${Object.entries(DOES).map(([k, n]) => { const [s, ...q] = m.does[k]; return `<li><div><b>${n}</b><div class="score s${s}">${SCORE[s]}</div></div><div>${f(q)}</div></li>`; }).join('')}</ul>
     <h3>Numbers</h3><table class="nums"><tbody>${m.values.map(([k, v, b, s]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}${mark(b, s)}</td></tr>`).join('')}</tbody></table>
     <h3>Cost</h3><p><span class="level">${cap(m.cost[0])}.</span> ${f(m.cost.slice(1))}</p>
-    <h3>In Rawalpindi today</h3><p><span class="level">${GET[m.get[0]]}.</span> ${f(m.get.slice(1))}</p>
+    <h3>In Rawalpindi today</h3><p>${f(m.get.slice(1)).replace(/^Yes\b|^/, yes => `<span class="level">${yes || GET[m.get[0]] + '. '}</span>`)}</p>
     <h3>Goes well with</h3><ul class="two">${m.joins.map(q => `<li>${f(q)}</li>`).join('')}</ul>
     <h3>Do not combine with</h3><ul class="two no">${m.avoid.map(q => `<li>${f(q)}</li>`).join('')}</ul>
     ${m.check ? '<p class="warn"><b>For an engineer.</b> This material can carry weight or fall on people. A licensed engineer or architect must check any real use of it.</p>' : ''}`;

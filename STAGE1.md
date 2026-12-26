@@ -4,7 +4,7 @@ Written 25 Dec 2026, checked and rewritten 26 Dec 2026. No house is designed her
 
 ## What Stage 1 holds
 
-- **79 materials, 145 sources**: 21 from Rawalpindi and Potohar, 18 from South Punjab, 19 from the United States and 21 from Europe. They cover all 13 parts of a house. Every fact is marked measured, estimated or assumed. Where I found nothing I could trust, it says "not found".
+- **79 materials, 146 sources**: 21 from Rawalpindi and Potohar, 18 from South Punjab, 19 from the United States and 21 from Europe. They cover all 13 parts of a house. Every fact is marked measured, estimated or assumed. Where I found nothing I could trust, it says "not found".
 - **Two 3D pieces for each material**: a small sample on a table, and a piece of wall, roof, floor, window or ceiling at its true size. All surfaces are drawn by code; no pictures from other people are used.
 
 What the facts say about Rawalpindi:

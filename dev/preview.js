@@ -1,9 +1,9 @@
-// Dev only, not part of the page. Needs three@0.160.1, pngjs and @napi-rs/canvas from npm in any folder on NODE_PATH:
-//   npm i --prefix ../tools three@0.160.1 pngjs @napi-rs/canvas  then  NODE_PATH=../tools/node_modules node dev/preview.js fired-brick house shot.png
+// Dev only, not part of the page. Needs pngjs and @napi-rs/canvas from npm in any folder on NODE_PATH:
+//   npm i --prefix ../tools pngjs @napi-rs/canvas  then  NODE_PATH=../tools/node_modules node dev/preview.js fired-brick house shot.png
 // Dev only: draw a builder's geometry with a tiny CPU rasteriser (no WebGL here). Flat colour per slot, sun + sky light.
 // node preview.js <id> <sample|house> <out.png> [az,el ...]  (or --build name with a look JSON)
-const fs = require('fs'), vm = require('vm'), path = require('path'), { PNG } = require('pngjs');
-const THREE = require('three'); const REPO = require('path').dirname(__dirname);
+const fs = require('fs'), vm = require('vm'), path = require('path');
+const THREE = require('../three.min.js'); const REPO = require('path').dirname(__dirname);
 const ctx = { THREE, Math, console, Map, Set, Array, Object, Float64Array, Float32Array, Uint32Array, JSON, Error, Number, Infinity, isNaN, document: undefined };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(REPO + '/materials.js', 'utf8').replace(/^const /gm, 'var ') + '\n;this.MATERIALS=MATERIALS;', ctx);
@@ -57,7 +57,7 @@ function run(id, mode, out, views, Lover, sizeW = 1000, sizeH = 760) {
     }
   });
   // edge darkening from depth jumps so small pieces read
-  const png = new PNG({ width: W, height: H });
+  const { PNG } = require('pngjs'), png = new PNG({ width: W, height: H });
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const q = y * W + x; let e = 0; if (x > 0 && y > 0 && isFinite(zb[q])) { const dz = Math.abs(zb[q] - zb[q - 1]) + Math.abs(zb[q] - zb[q - W]); e = Math.min(.5, dz * 400); } for (let c = 0; c < 3; c++) png.data[q * 4 + c] = Math.max(0, Math.min(255, Math.pow(Math.max(0, img[q * 3 + c] * (1 - e)), 1 / 1.6) * 255)); png.data[q * 4 + 3] = 255; }
   fs.writeFileSync(out, PNG.sync.write(png));
   return { id, mode, ms, tris: Math.round(tris), info, warn };

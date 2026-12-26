@@ -1,4 +1,4 @@
-const { createCanvas } = require('@napi-rs/canvas'), fs = require('fs'), { ctx } = require('./preview.js'), THREE = require('three');
+const { createCanvas } = require('@napi-rs/canvas'), fs = require('fs'), { ctx } = require('./preview.js'), THREE = require('../three.min.js');
 const ids = process.argv.slice(2), S = 256, out = createCanvas(S * 2 * ids.length + 10 * ids.length, S * 2), o = out.getContext('2d');
 const cols = { naqqashi: ['#f1f1ea', '#1b3fa0', '#17a5ae', '#c9a24a'], plainblue: ['#f1f1ea', '#1b3fa0', '#17a5ae', '#c9a24a'], azulejo: ['#eef0ec', '#2a4f93', '#c99a35', '#8aa9cf'], azulejoBorder: ['#eef0ec', '#2a4f93', '#c99a35', '#8aa9cf'], cementflower: ['#e6dfd0', '#3f5a63', '#b98a4a', '#c9bda6'], cementborder: ['#e6dfd0', '#3f5a63', '#b98a4a', '#c9bda6'], kashi: ['#f1f1ea', '#1b3fa0', '#17a5ae', '#c9a24a'] };
 ids.forEach((id, n) => { const c = createCanvas(S, S), g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, S, S); ctx.PATTERN[id](g, S); const d = g.getImageData(0, 0, S, S).data, [c0, c1, c2, c5] = cols[id].map(h => new THREE.Color(h)), img = o.createImageData(S, S);

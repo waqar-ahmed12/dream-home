@@ -5,7 +5,7 @@
      await thumbs(['fired-brick'])                                                                              -> thumbs/fired-brick.jpg
      await checkAll()                                                                                           -> a list of everything wrong with the shapes -->
 <meta charset="utf-8"><title>Contact sheets</title><meta name="viewport" content="width=device-width"><style>body{margin:0;background:#ddd}canvas{width:1200px;height:800px;display:block}</style><canvas id="c"></canvas>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.1/three.min.js"></script>
+<script src="../three.min.js"></script>
 <script src="../textures.js"></script><script src="../shapes.js"></script><script src="../room.js"></script><script src="../materials.js"></script><script src="checkall.js"></script>
 <script>
 const errs = []; addEventListener('error', e => errs.push(e.message + ' ' + e.filename + ':' + e.lineno)); const _e = console.error; console.error = (...a) => { errs.push(a.join(' ').slice(0, 3000)); _e(...a); };

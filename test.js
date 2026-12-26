@@ -26,6 +26,9 @@ has(stage, `${M.length} materials, ${Object.keys(SOURCES).length} sources`); for
 for (const [, id] of stage.matchAll(/`([\w-]+)`/g)) assert(M.find(m => m.id === id)?.get[0] === 'yes', `STAGE1.md: ${id} is not in the list or cannot be had in Rawalpindi`);
 for (const [, q] of stage.matchAll(/“([^”]+)”/g)) has(facts, q); for (const [n] of stage.matchAll(/Rs \d[\d.,]*\d|\d[\d.,]* (?:°C|mm|kg)/g)) has(facts, n);
 
+// the room must open without internet: only its own scripts
+for (const [, src] of read('index.html').matchAll(/<script src="([^"]+)"/g)) assert(fs.existsSync(`${__dirname}/${src}`), 'index.html: no file ' + src);
+
 // everything the 3D room needs is there
 const names = (file, start) => { const t = read(file), a = t.indexOf(start); return new Set([...t.slice(a, t.indexOf('\n};', a)).matchAll(/^  (\w+)(?:\(|:)/gm)].map(x => x[1])); };
 const builds = names('shapes.js', 'const BUILD'), surfs = names('textures.js', 'const SURF'), pats = names('textures.js', 'const PATTERN'), todo = { builder: new Set(), surface: new Set(), pattern: new Set(), thumb: new Set() };
